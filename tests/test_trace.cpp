@@ -519,6 +519,24 @@ int main() {
                 if (bare.sample_r) check_near(radius, *bare.sample_r, 1e-9, "history endpoint matches capture sample");
             }
         }
+        const Vec3 scaled{2.0, 0.0, 0.0};
+        const auto bare_scaled = trace_observer(camera, scaled);
+        const auto recorded_scaled = trace_observer_history(camera, scaled);
+        check(recorded_scaled.result.ray_class == bare_scaled.ray_class &&
+              recorded_scaled.result.failure == bare_scaled.failure &&
+              recorded_scaled.result.theta == bare_scaled.theta &&
+              recorded_scaled.result.phi == bare_scaled.phi &&
+              !recorded_scaled.samples.empty(),
+              "history accepts normalized non-unit directions like plain trace");
+        for (const Vec3 bad : {Vec3{0.0, 0.0, 0.0},
+                               Vec3{std::numeric_limits<double>::infinity(), 0.0, 0.0}}) {
+            const auto bare_bad = trace_observer(camera, bad);
+            const auto recorded_bad = trace_observer_history(camera, bad);
+            check(recorded_bad.result.ray_class == bare_bad.ray_class &&
+                  recorded_bad.result.failure == bare_bad.failure &&
+                  recorded_bad.samples.empty(),
+                  "invalid directions return same unresolved status without fabricated history");
+        }
         const auto capture = trace_observer_history(camera, camera.pointing(false));
         check(capture.result.ray_class == "captured" && capture.samples.size() == 1,
               "unsampled analytical capture records launch only");
