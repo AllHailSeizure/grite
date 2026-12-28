@@ -33,14 +33,75 @@ jobs:
       - name: Check review gate helper
         run: python -m unittest discover -s scripts -p test_codex_gate.py
 
+  native_package:
+    name: Native library and CLI (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build native-only library and executable
+        shell: bash
+        run: |
+          cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release -DGRITE_BUILD_TESTS=ON -DGRITE_BUILD_CLI=ON -DGRITE_INSTALL=ON -DGRITE_BUILD_PYTHON_BINDINGS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Python=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_pybind11=TRUE
+          cmake --build build/native --config Release --parallel 2
+          ctest --test-dir build/native -C Release --output-on-failure
+          cmake --install build/native --config Release --prefix "$PWD/build/install"
+      - name: Test relocated install and separate consumer
+        shell: bash
+        run: |
+          cmake -E rename build/install build/relocated
+          cmake -E copy_directory tests/installed_consumer build/consumer-source
+          cmake -S build/consumer-source -B build/consumer -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PWD/build/relocated"
+          cmake --build build/consumer --config Release
+          ctest --test-dir build/consumer -C Release --output-on-failure
+          exe="$PWD/build/relocated/bin/grite"
+          if [ "$RUNNER_OS" = "Windows" ]; then exe="$exe.exe"; fi
+          cmake "-DGRITE_EXE=$exe" -P tests/cli_smoke.cmake
+      - name: Archive native install with build provenance (private CI artifact)
+        shell: bash
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p build/packages
+          {
+            echo "source_commit=$(git rev-parse HEAD)"
+            echo "pr_head=$PR_HEAD"
+            echo "run_id=$GITHUB_RUN_ID"
+            echo "os=$RUNNER_OS"
+            echo "arch=$RUNNER_ARCH"
+            echo "configuration=Release"
+            cmake --version
+          } > build/relocated/build-provenance.txt
+          package="grite-$RUNNER_OS-$RUNNER_ARCH.zip"
+          (
+            cd build/relocated
+            cmake -E tar cf "../packages/$package" --format=zip .
+          )
+          (
+            cd build/packages
+            cmake -E sha256sum "$package" > "$package.sha256"
+          )
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grite-native-${{ matrix.os }}
+          path: build/packages/*
+          if-no-files-found: error
+
   tests:
     name: Tests
     runs-on: ubuntu-latest
     timeout-minutes: 2
     if: always()
-    needs: [independent_reference]
+    needs: [independent_reference, native_package]
     steps:
-      - name: Require complete reference verification
+      - name: Require native package and reference verification
         env:
           REFERENCE_RESULT: ${{ needs.independent_reference.result }}
-        run: test "$REFERENCE_RESULT" = success
+          NATIVE_RESULT: ${{ needs.native_package.result }}
+        run: test "$REFERENCE_RESULT" = success && test "$NATIVE_RESULT" = success
