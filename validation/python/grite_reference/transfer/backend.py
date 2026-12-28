@@ -53,13 +53,11 @@ def require_backend(backend: str | None) -> str:
 def resolve_grmhd_backend(backend: str | None, medium=None) -> str:
     """Resolve GRMHD ``auto`` / ``native`` / ``python`` onto the transfer backends.
 
-    A custom Python plasma or electron distribution stays on the Python path.
+    Custom plasma or emission callbacks run via the generic native medium when requested.
     ``native`` and ``cpp`` both select the C++20 volumetric integrator.
     """
     if backend is not None and backend not in GRMHD_BACKENDS:
         raise ValueError("backend must be 'auto', 'native' or 'python'")
-    if medium is not None and grmhd_custom_emission(medium):
-        return BACKEND_PYTHON
     if backend is None or backend == BACKEND_AUTO:
         return BACKEND_CPP if native_grmhd_available() else BACKEND_PYTHON
     if backend in (BACKEND_NATIVE, BACKEND_CPP):

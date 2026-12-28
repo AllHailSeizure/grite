@@ -276,10 +276,9 @@ def integrate_ray(
     from grite_reference.transfer.grmhd.medium import GrmhdMedium
 
     if isinstance(medium, GrmhdMedium):
-        if grmhd_custom_emission(medium) or observer is None:
-            backend = BACKEND_PYTHON
-        else:
-            backend = resolve_grmhd_backend(backend, medium)
+        # Optional reference callers without an explicit backend retain the
+        # independent Python solve. Explicit native requests use the state API.
+        backend = BACKEND_PYTHON if backend is None and observer is None else resolve_grmhd_backend(backend, medium)
     elif backend is None:
         # The native ray entry point needs the camera that launched ``state0``.
         # Callers that omit the observer keep the Python reference path.
@@ -287,14 +286,15 @@ def integrate_ray(
     else:
         backend = require_backend(backend)
     if backend == BACKEND_CPP:
-        if observer is None:
-            raise ValueError("backend='cpp' integrate_ray requires the camera observer")
         from grite_reference.ks.backend import native_module
 
         native = native_module()
-        payload = native.integrate_transfer_ray(
-            native_camera(observer),
+        # The existing C++ API accepts geometry and a camera-normalized state;
+        # a Python camera object is not a physical prerequisite.
+        payload = native.integrate_transfer_ray_state(
+            native.Geometry(geometry.M, geometry.a, geometry.charge),
             np.asarray(state0, dtype=float),
+            np.asarray(observer_u, dtype=float),
             native_medium(medium),
             r_g_cm=r_g_cm,
             nu_obs_hz=nu_obs_hz,

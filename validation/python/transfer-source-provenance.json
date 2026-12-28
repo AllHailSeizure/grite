@@ -61,14 +61,14 @@
       "sha256_normalized": "91be3009ddcaf0729b767a212fce527c26f7278759085f8ecaa09d064bc25df1"
     },
     "src/simularity/transfer/backend.py": {
-      "adaptation": "namespace and explicit reference FluidState factory, no algorithm change",
+      "adaptation": "namespace and explicit reference FluidState factory, no algorithm change; explicit native state adapter and callback verification (unchanged Python algorithm)",
       "destination": "validation/python/grite_reference/transfer/backend.py",
-      "sha256_normalized": "293e15621e020c3700981725436f9483079f89f95fc8e0049c87fdaa554f8605"
+      "sha256_normalized": "d4a26ea401f9affdea6f21c869c04f5344cdb50a4bcde58ddd331fbacd1f45a1"
     },
     "src/simularity/transfer/camera.py": {
-      "adaptation": "namespace only",
+      "adaptation": "namespace only; explicit native state adapter and callback verification (unchanged Python algorithm)",
       "destination": "validation/python/grite_reference/transfer/camera.py",
-      "sha256_normalized": "f75056f8505ddc3b18e5947ba85126a8e5ddd60591dbbbe45a85dc26ab4b8286"
+      "sha256_normalized": "5f7144928402a2621399383611d2736d746a7a8ed3cd253f46cd1fdec2d65f60"
     },
     "src/simularity/transfer/fluid.py": {
       "adaptation": "namespace only",
@@ -151,9 +151,9 @@
       "sha256_normalized": "0164b623df9f85509b1473986888ff4a714ccf7521543bfa963a422a0434c9c2"
     },
     "src/simularity/transfer/integrator.py": {
-      "adaptation": "namespace only",
+      "adaptation": "namespace only; explicit native state adapter and callback verification (unchanged Python algorithm)",
       "destination": "validation/python/grite_reference/transfer/integrator.py",
-      "sha256_normalized": "9ee3017f619a29a57eeaf29abddfcad86e85d651dbd232d64866ecf4ea5a4aec"
+      "sha256_normalized": "43756028261414c5bd11bc541556b53a310bec848aad2b2b73143c3cc122fc7c"
     },
     "src/simularity/transfer/jet.py": {
       "adaptation": "omit only observatory NPZ export; all model and render physics preserved",
@@ -191,9 +191,9 @@
       "sha256_normalized": "e9b0e425120db0a13bdebe0ec83ba8dd57f28ee541f73c5e903ccd03f2286c6b"
     },
     "tests/test_grmhd_native.py": {
-      "adaptation": "namespace only",
+      "adaptation": "namespace only; explicit native state adapter and callback verification (unchanged Python algorithm)",
       "destination": "validation/python/tests/test_grmhd_native.py",
-      "sha256_normalized": "f34cb579c385ad3bcf106fe703b11bacbeef33969dac044c9ceeaa20c3e5e82a"
+      "sha256_normalized": "bd1adc1c66bbdfddf0efba493e04008c26da2d3a50971934bfb613e4e7d4f3c1"
     },
     "tests/test_grmhd_species_heating.py": {
       "adaptation": "namespace only",
@@ -221,9 +221,9 @@
       "sha256_normalized": "a80713ba2aebe5318514605b29cf5121bb34aca8524b19d8649de08db9d66fa1"
     },
     "tests/test_mad_jet_sheath.py": {
-      "adaptation": "namespace only",
+      "adaptation": "namespace only; custom model dispatcher now selects generic native callback, preserves dark-mask and specialized rejection assertions",
       "destination": "validation/python/tests/test_mad_jet_sheath.py",
-      "sha256_normalized": "d6d4fe06df438021cee76c9708baf0d9b7311f48c3433518ce16c46a36af9ead"
+      "sha256_normalized": "24c41c7f0e9d615e5b266b87745e8e79431de78bf2ca702513a90f4cf26acb21"
     },
     "tests/test_thermal_table.py": {
       "adaptation": "namespace only",
@@ -231,9 +231,9 @@
       "sha256_normalized": "07f7c65b3efb72da54032e625c1cf49abeaef5a558df1fdc0251d706a638595e"
     },
     "tests/test_transfer.py": {
-      "adaptation": "namespace only",
+      "adaptation": "namespace only; explicit native state adapter and callback verification (unchanged Python algorithm)",
       "destination": "validation/python/tests/test_transfer.py",
-      "sha256_normalized": "9b91531e026feb700b9c989d1b952d916a0d928fc53fbefe28908e70f0cc4cf5"
+      "sha256_normalized": "87fb333aacd4d20466c15898ed56c43ed4aa432afeb8d81b177df650e2cce14a"
     },
     "tests/test_transfer_geometry_consistency.py": {
       "adaptation": "namespace only",
