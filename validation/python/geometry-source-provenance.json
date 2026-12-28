@@ -1,0 +1,213 @@
+{
+  "files": {
+    "src/simularity/bl/__init__.py": {
+      "destination": "validation/python/grite_reference/bl/__init__.py",
+      "sha256_normalized": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/simularity/bl/geodesic/__init__.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/__init__.py",
+      "sha256_normalized": "8d00c4b07264ddab88bfb9274679c3f77306cf392bce1a02875a225be4691469"
+    },
+    "src/simularity/bl/geodesic/__main__.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/__main__.py",
+      "sha256_normalized": "1a7d74bb838a4fccc0dbc364b262a86101c59b460e747409bddbf84f89a0f1f2"
+    },
+    "src/simularity/bl/geodesic/angles.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/angles.py",
+      "sha256_normalized": "4d7c49766e64b54b523f788fd8d1e57a14e9e0d934985ae4d4f1b2bdf8e15a2b"
+    },
+    "src/simularity/bl/geodesic/board.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/board.py",
+      "sha256_normalized": "ac6eddd8cf946224314a8fd4626902cfb102f63177e3f6499ee86aaf72b06827"
+    },
+    "src/simularity/bl/geodesic/camera.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/camera.py",
+      "sha256_normalized": "a894fc62b366735271f97aa340b23fa5ff451165b79fbe75963844d9e8ac7c39"
+    },
+    "src/simularity/bl/geodesic/configs.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/configs.py",
+      "sha256_normalized": "80c960f91979ebfafb974373eb58a6a68dfc136f7982c2bda1f3bcd124f7579e"
+    },
+    "src/simularity/bl/geodesic/critical.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/critical.py",
+      "sha256_normalized": "11f4996df90a705788c9c8271bc86932bdd06121590684daf4042046d8654787"
+    },
+    "src/simularity/bl/geodesic/flatsky.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/flatsky.py",
+      "sha256_normalized": "aa817fa626edae3a751a3e6681683d8743e874a4b5759d34f7570254a96e0e85"
+    },
+    "src/simularity/bl/geodesic/hamiltonian.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/hamiltonian.py",
+      "sha256_normalized": "ffd1f72447a81705b13d37e99507dbe769de17ecbe06f47f68a68f7043b1a226"
+    },
+    "src/simularity/bl/geodesic/identities.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/identities.py",
+      "sha256_normalized": "a6770c402f7b3f4b346fa5d5071b9b657483e692f9831781838efbee42b7b2ae"
+    },
+    "src/simularity/bl/geodesic/integrator.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/integrator.py",
+      "sha256_normalized": "82d845962ea4761f36e5de47a66875a9f241267abb5d97ca636dc45ebd868420"
+    },
+    "src/simularity/bl/geodesic/metric.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/metric.py",
+      "sha256_normalized": "a29bd3358b10a9032dbdb8c7dd80b4f439e8d74d03174a19690dc86b83b5cec6"
+    },
+    "src/simularity/bl/geodesic/polar.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/polar.py",
+      "sha256_normalized": "9347b39fe15ddd50d1fc122bb340aba93562c5c2758ebd92da9f7ff6b41f5ac2"
+    },
+    "src/simularity/bl/geodesic/potentials.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/potentials.py",
+      "sha256_normalized": "4383013d90deed07ad198f731c47104f84b5a24ca597b0963658794fa7dd9d7d"
+    },
+    "src/simularity/bl/geodesic/render.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/render.py",
+      "sha256_normalized": "5a7feea1dd289c9f48152a6b2a08536a411925e19f948175946e3d129b743699"
+    },
+    "src/simularity/bl/geodesic/render_identity.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/render_identity.py",
+      "sha256_normalized": "ae40e1e3c44a70361662924aa5eded4b59025e5a452411c3e5502d160692c639"
+    },
+    "src/simularity/bl/geodesic/settings.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/settings.py",
+      "sha256_normalized": "7f4cea6bda9b40c6084aa175cc46ebe35a643edfeb470a80dd01b50a6f78701e"
+    },
+    "src/simularity/bl/geodesic/suite.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/suite.py",
+      "sha256_normalized": "2fd88cb6b8867b7346969880ec079b9b7047f4631d8d7eaf7f10a113e560da69"
+    },
+    "src/simularity/bl/geodesic/tail.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/tail.py",
+      "sha256_normalized": "2010b2de31b26f22705a69e5f27533cbdd2b939749681064e565b72f28f204ca"
+    },
+    "src/simularity/bl/geodesic/trace.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/trace.py",
+      "sha256_normalized": "8780ac35a289003b23b1a0556d83a5b7696e976fdb32b1c40c522753d79e9dfb"
+    },
+    "src/simularity/bl/geodesic/workers.py": {
+      "destination": "validation/python/grite_reference/bl/geodesic/workers.py",
+      "sha256_normalized": "d58cc44a361655b2a66dbe7162d38ceb4d8b16cda6c3947ce0ca72fec7d5b2b8"
+    },
+    "src/simularity/bl/observer/__init__.py": {
+      "destination": "validation/python/grite_reference/bl/observer/__init__.py",
+      "sha256_normalized": "774d8ade91f6d5e7663782b157ab5d20f3872d9e71189231b0c816a6d1f3bd91"
+    },
+    "src/simularity/bl/observer/configs.py": {
+      "destination": "validation/python/grite_reference/bl/observer/configs.py",
+      "sha256_normalized": "f915c0b2f31257767736ec62419c185786e857809686cf7ac8b0f3f7223a92f9"
+    },
+    "src/simularity/bl/observer/critical.py": {
+      "destination": "validation/python/grite_reference/bl/observer/critical.py",
+      "sha256_normalized": "b9c566b9403b1831ea866bb8d14a9e29b04982651d1af254e664e92e969607ed"
+    },
+    "src/simularity/bl/observer/observer.py": {
+      "destination": "validation/python/grite_reference/bl/observer/observer.py",
+      "sha256_normalized": "81cc813b672b7d084213a5b5151a4e98c93a4183b15a24175899fa3134dfb688"
+    },
+    "src/simularity/bl/observer/production.py": {
+      "destination": "validation/python/grite_reference/bl/observer/production.py",
+      "sha256_normalized": "283b839dff8006e869e6a6a203c2f805176fda2288795919ed82c40cc8f3782f"
+    },
+    "src/simularity/bl/observer/render.py": {
+      "destination": "validation/python/grite_reference/bl/observer/render.py",
+      "sha256_normalized": "6cf5c5ee250fdfc3d821e5fbbc36676ffc21aefca0581447d497893f9e70d26a"
+    },
+    "src/simularity/bl/observer/validate.py": {
+      "destination": "validation/python/grite_reference/bl/observer/validate.py",
+      "sha256_normalized": "a4e1711d65d9f533eabe60ab57014bff0f0264f2dccae3a4f7b67928d4e60777"
+    },
+    "src/simularity/ks/__init__.py": {
+      "destination": "validation/python/grite_reference/ks/__init__.py",
+      "sha256_normalized": "a0860ccb336442d122c872c061d2e2be1b8902eea99cbe1aec314fd88bc0c9ab"
+    },
+    "src/simularity/ks/axial.py": {
+      "destination": "validation/python/grite_reference/ks/axial.py",
+      "sha256_normalized": "70045c3d11adce5c1531df25e7c0c7521beb1dd14a33dceb63e99d71c605f7c6"
+    },
+    "src/simularity/ks/backend.py": {
+      "destination": "validation/python/grite_reference/ks/backend.py",
+      "sha256_normalized": "f52a3cc0b67d40345fc996167d1fada984fdd8db02d07c9bb88e906686afe0ed"
+    },
+    "src/simularity/ks/benchmark.py": {
+      "destination": "validation/python/grite_reference/ks/benchmark.py",
+      "sha256_normalized": "402b314f0ec335f73ba4a44a432c6b26c0888d2563243afa08e1e400799e7c6f"
+    },
+    "src/simularity/ks/camera.py": {
+      "destination": "validation/python/grite_reference/ks/camera.py",
+      "sha256_normalized": "24b7f2dd5061a8185f7bb16d039b030404b0553d1c5be1e2c098c7d1bac7d2f2"
+    },
+    "src/simularity/ks/charts.py": {
+      "destination": "validation/python/grite_reference/ks/charts.py",
+      "sha256_normalized": "f6549af370d2619b6f75e4efbafc5b94995adc19943a67236ac11a9bae5aae0b"
+    },
+    "src/simularity/ks/configs.py": {
+      "destination": "validation/python/grite_reference/ks/configs.py",
+      "sha256_normalized": "dd6fc44f6df668f23f445b0d4efca56e5a782b055a72d2542c67a291b0f3391f"
+    },
+    "src/simularity/ks/critical.py": {
+      "destination": "validation/python/grite_reference/ks/critical.py",
+      "sha256_normalized": "ad60b3061e722059c5d603f17a6255757426264e426fd6b705ccc2a3d528d6fb"
+    },
+    "src/simularity/ks/geometry.py": {
+      "destination": "validation/python/grite_reference/ks/geometry.py",
+      "sha256_normalized": "64ddd360e2eeefab97d585295468e90ecb4a2933dc1cae6cb008ef7431f8daa1"
+    },
+    "src/simularity/ks/integrator.py": {
+      "destination": "validation/python/grite_reference/ks/integrator.py",
+      "sha256_normalized": "b8ab4f719599c3b644cb613ef821d1f4103c783df845dfb57cb8c6b69759a3be"
+    },
+    "src/simularity/ks/native_benchmark.py": {
+      "destination": "validation/python/grite_reference/ks/native_benchmark.py",
+      "sha256_normalized": "118285c2a0a079b4dbcfacf9cdeec68637bebf25432287222370712b907ed937"
+    },
+    "src/simularity/ks/native_validate.py": {
+      "destination": "validation/python/grite_reference/ks/native_validate.py",
+      "sha256_normalized": "da5f6449fd05c4664f9cbce5b5c01551f8190eaf3aede8d86a16d3b75078f589"
+    },
+    "src/simularity/ks/render.py": {
+      "destination": "validation/python/grite_reference/ks/render.py",
+      "sha256_normalized": "7e249abf41f7534ed537529323918df2fa263b46b2546af42f7da15569463651"
+    },
+    "src/simularity/ks/sample.py": {
+      "destination": "validation/python/grite_reference/ks/sample.py",
+      "sha256_normalized": "ed8eaf3c66cebe6045d101a0df6eaa054dd71d9fa4b5dbddf9cdffc4352c40d3"
+    },
+    "src/simularity/ks/trace.py": {
+      "destination": "validation/python/grite_reference/ks/trace.py",
+      "sha256_normalized": "fe80db790df9fd9e852cb1d5d6f440d3668123fb2ee081434724c3c17781ac80"
+    },
+    "src/simularity/ks/validate.py": {
+      "destination": "validation/python/grite_reference/ks/validate.py",
+      "sha256_normalized": "191c0927e1ccd1cbf4379a0cce67e18f44883211a684cf3973fee3033fb8d1b0"
+    },
+    "tests/m4_baseline_fixtures.json": {
+      "destination": "validation/python/tests/m4_baseline_fixtures.json",
+      "sha256": "0e4da630e586a17d4f48defb0d351dfcc8e3597078cdb215f722edce51f3f25e"
+    },
+    "tests/test_charge.py": {
+      "destination": "validation/python/tests/test_charge.py",
+      "sha256_normalized": "c77ef309f37a23f604b8f3f1cbae37188421477aa12952afa59cbc577632dc99"
+    },
+    "tests/test_charge_limits.py": {
+      "destination": "validation/python/tests/test_charge_limits.py",
+      "sha256_normalized": "b6485882c481da5eaa8e4da26f30a5eb0ad8a6124c0fe64df8ec5cd8297a1d7b"
+    },
+    "tests/test_m3_geometry.py": {
+      "destination": "validation/python/tests/test_m3_geometry.py",
+      "sha256_normalized": "eb83888b5aeb009bf94aea75a982d8a9de88f3f7ee60a93fd91f04b4922b089e"
+    },
+    "tests/test_m4_native_geometry.py": {
+      "destination": "validation/python/tests/test_m4_native_geometry.py",
+      "sha256_normalized": "8e9dfb85780ca84201280fd11400655374bd6af28a852757619edfe6d5fb2e9a"
+    },
+    "tests/test_m4_native_trace.py": {
+      "destination": "validation/python/tests/test_m4_native_trace.py",
+      "sha256_normalized": "d2da7f9787734be6e9aaa07c2b16a43b007b247d54a55e03832675aace7f30be"
+    }
+  },
+  "namespace_only_exceptions": [
+    "bl/geodesic/render_identity.py provenance paths and package metadata, no numerical change",
+    "bl/geodesic/workers.py trailing blank line removed; no numerical change"
+  ],
+  "upstream_commit": "728d5d4a6b8e74c5cedd5ad1472d185ae44f92b5"
+}

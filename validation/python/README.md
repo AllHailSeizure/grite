@@ -9,3 +9,22 @@ The package is not a runtime dependency or part of the native library. Its indep
     python -m grite_reference
 
 This is the first reference migration step. The native C++ parity fixtures and applicable independent NumPy/SciPy solver/model reference tests migrate separately. Simularity keeps its existing reference callers temporarily until their documented migration is completed; do not remove a working caller in this PR.
+
+
+## Optional NumPy/SciPy geometry and trajectory parity
+
+The original BL and Kerr–Schild numerical/reference harnesses also reside in
+this development-only directory. They are not shipped as a native GRITE
+dependency. The transferred code and associated m3/m4, charged-hole and
+frozen fixture tests originate in the same Simularity revision, as listed
+in geometry-source-provenance.json. Only import namespace and reference
+checkout provenance are adapted. Geometry and trace formulas, test data and
+acceptance thresholds are unchanged. The high-precision oracle remains
+independent of this layer.
+
+The parity suite builds the optional native adapter, copies that specific
+build's extension into the validation namespace, and compares both
+implementations directly. The C++ default build never needs this adapter.
+See the CI workflow for the reproducible build invocation. The legacy
+renderer helpers here are test fixtures for the original physics
+implementation, not Simularity's observatory instrument pipeline.

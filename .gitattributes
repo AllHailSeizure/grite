@@ -1,0 +1,2 @@
+# Preserve the original frozen geometry fixture bytes.
+validation/python/tests/m4_baseline_fixtures.json -text
