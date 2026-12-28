@@ -54,6 +54,12 @@
       "sha256_normalized": "1269093ae94a676b9a1f01873b7ea1307d59d7fd3152e9b96d887c701ca361f6",
       "source_sha256": "fb5746ec6e96be12a736a213b038fa6d418d5d06a288b7d63553f510ebfaadc5"
     },
+    "tests/test_m2_production.py": {
+      "adaptation": "namespace and actual standalone checkout root",
+      "destination": "validation/python/tests/test_m2_production.py",
+      "sha256_normalized": "f96542c55fe0b02941197b1bda2846ed63aab37134d125411c8b46b63a2bb4a0",
+      "source_sha256": "5ac1dbc85ce4a7c00647767e14804feaed5acfd2298f5fff2d8b7b34c12b7c33"
+    },
     "tests/test_m3_axial.py": {
       "adaptation": "namespace only; optional development verification",
       "destination": "validation/python/tests/test_m3_axial.py",
