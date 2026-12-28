@@ -1,0 +1,7 @@
+mpmath>=1.3
+numpy>=2.0
+scipy>=1.11
+sympy>=1.12
+pillow>=10
+pytest
+pybind11>=2.12
