@@ -1,0 +1,101 @@
+name: Publish GRITE native release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        type: string
+        required: true
+        description: Release version matching CMake project
+      revision:
+        type: string
+        required: true
+        description: Exact reviewed master commit to release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grite-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify exact native release artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check version, commit and default branch
+        env:
+          VERSION: ${{ inputs.version }}
+          REVISION: ${{ inputs.revision }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH"
+          test "$REVISION" = "$GITHUB_SHA"
+          python - <<'PY'
+          import os, re
+          from pathlib import Path
+          text = Path("CMakeLists.txt").read_text()
+          version = re.search(r"(?m)^project\(GRITE VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)$", text)
+          assert version and version.group(1) == os.environ["VERSION"], "Release version must match CMake"
+          PY
+      - name: Require successful native and independent verification on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id="$(gh run list --workflow ci.yml --branch "$GITHUB_REF_NAME" --commit "$GITHUB_SHA" --event push --json databaseId --jq '.[0].databaseId // empty')"
+          test -n "$run_id"
+          gh run watch "$run_id" --exit-status --interval 15
+          gh run download "$run_id" --pattern 'grite-native-*' --dir artifacts
+          python scripts/verify_release_artifacts.py artifacts "$GITHUB_SHA" "$run_id"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-release-assets
+          path: artifacts/*/*
+          if-no-files-found: error
+  publish:
+    name: Publish verified native release
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release-assets
+          path: assets
+      - name: Create exact tag and publish native assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if target=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}"); then
+            test "$target" = "$GITHUB_SHA"
+          else
+            git push origin "HEAD:refs/tags/$tag"
+          fi
+          if is_draft=$(gh release view "$tag" --json isDraft --jq .isDraft); then
+            test "$is_draft" = true
+          else
+            gh release create "$tag" --verify-tag --draft --title "GRITE $tag" --generate-notes
+          fi
+          find assets -type f -print0 | xargs -0 gh release upload "$tag" --clobber
+          gh release edit "$tag" --verify-tag --draft=false

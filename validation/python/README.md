@@ -8,7 +8,7 @@ The package is not a runtime dependency or part of the native library. Its indep
     python -m pip install -r requirements.txt
     python -m grite_reference
 
-This is the first reference migration step. The native C++ parity fixtures and applicable independent NumPy/SciPy solver/model reference tests migrate separately. Simularity keeps its existing reference callers temporarily until their documented migration is completed; do not remove a working caller in this PR.
+The native C++ parity fixtures and independent NumPy/SciPy solver/model reference tests are separate optional verification layers, described below. Simularity instrument-specific tests are not part of this reference suite.
 
 
 ## Optional NumPy/SciPy geometry and trajectory parity
@@ -44,3 +44,7 @@ as dependencies of the native engine. No externally downloaded snapshot
 is required for CI. The independent thermal harmonic-sum generator is
 under validation/tools; its output is the canonical native source table,
 not a second Python copy.
+
+## Full verification suite
+
+Install `requirements-parity.txt` and build the optional adapter using the CI workflow. Run `python -m pytest tests` from this directory. Without the native adapter, only native-dependent tests should skip; the independent Python controls remain available. The reference tooling is not included in a native runtime installation.
