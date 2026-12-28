@@ -16,7 +16,7 @@ pytest.importorskip("grite_reference.ks._native")
 def test_native_history_uses_same_trace_and_finite_endpoint(outward):
     camera = CartesianObserver.from_bl(Event(1., 0., 10.), "static")
     observer = native_observer(camera)
-    direction = camera.pointing(outward)
+    direction = camera.pointing(outward=outward)
     native = native_module()
     options = {"rtol": 1e-10, "atol": 1e-12, "sample_captured": True}
     plain = native.trace_observer(observer, direction, **options)
