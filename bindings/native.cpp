@@ -1053,6 +1053,41 @@ PYBIND11_MODULE(_native, m) {
     );
 
     m.def(
+        "trace_observer_history",
+        [trace_to_dict](
+            const CartesianObserver& observer, const py::object& direction,
+            double rtol, double atol, const py::object& handoff_r,
+            bool sample_captured, double lam_max, int nfev_max
+        ) {
+            TraceOptions options = batch_trace_options(
+                rtol, atol, handoff_r, sample_captured, lam_max, nfev_max);
+            const auto history = trace_observer_history(
+                observer, numpy_to_vec3_or_seq(direction), options);
+            const py::ssize_t n = static_cast<py::ssize_t>(history.samples.size());
+            py::array_t<double> affine(n);
+            py::array_t<double> states({n, py::ssize_t{8}});
+            auto t = affine.mutable_unchecked<1>();
+            auto y = states.mutable_unchecked<2>();
+            for (py::ssize_t i = 0; i < n; ++i) {
+                const auto& sample = history.samples[static_cast<size_t>(i)];
+                t(i) = sample.affine;
+                const auto packed = sample.state.as_array();
+                for (py::ssize_t j = 0; j < 8; ++j) y(i, j) = packed[static_cast<size_t>(j)];
+            }
+            py::dict out;
+            out["result"] = trace_to_dict(history.result);
+            out["affine"] = std::move(affine);
+            out["states"] = std::move(states);
+            out["asymptotic_tail_not_sampled"] = history.asymptotic_tail_not_sampled;
+            return out;
+        },
+        py::arg("observer"), py::arg("direction"), py::arg("rtol") = 1e-13,
+        py::arg("atol") = 1e-14, py::arg("handoff_r") = py::none(),
+        py::arg("sample_captured") = false, py::arg("lam_max") = 1.0e6,
+        py::arg("nfev_max") = 250000
+    );
+
+    m.def(
         "hardware_workers",
         []() {
             const unsigned int count = std::thread::hardware_concurrency();
