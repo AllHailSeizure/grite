@@ -1,0 +1,150 @@
+{
+  "files": {
+    "scripts/render_final.py": {
+      "adaptation": "namespace and standalone reference fixture location",
+      "destination": "validation/python/scripts/render_final.py",
+      "sha256_normalized": "7c7d7bdf664960257ba236431d45006d289ac93f88db46e56e52a8ecebd892a0",
+      "source_sha256": "7ec37057a1040091cab028504249a4e945edbf48560edf977b1f749a1591778d"
+    },
+    "tests/test_calibration_and_final.py": {
+      "adaptation": "namespace and standalone reference fixture location",
+      "destination": "validation/python/tests/test_calibration_and_final.py",
+      "sha256_normalized": "2edafd61d796a58d99e157848f9575cd223a51b29c51da2642397a9ba21bb830",
+      "source_sha256": "709b95aa154f6a257bc9eb10994b7d4e48a40eb92edc072df3436ead0e01cadb"
+    },
+    "tests/test_gold_velocity_audit.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_gold_velocity_audit.py",
+      "sha256_normalized": "1929c561b940e86feb09d08363635ff8ba1b472381a1eff6f7d84b2e7ec930c6",
+      "source_sha256": "1cb4a3fe59269d3acb1f2310f24b6eaeedcee8808817032162845abbd9ca355d"
+    },
+    "tests/test_grmhd_ipole_compare.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_grmhd_ipole_compare.py",
+      "sha256_normalized": "6bda2761699590c3301e7a5e18bf5056e41fca6d67140ffd690d99fc3d9f6c2f",
+      "source_sha256": "cfeef57f47de23ba6fccc3f1d41870e70c39f5d64d8d5a09076df6ce66e31142"
+    },
+    "tests/test_infall_camera_audit.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_infall_camera_audit.py",
+      "sha256_normalized": "937e365343d873923d7c3e4bc1f95f293209e4d948c1a2e2a71804887b389963",
+      "source_sha256": "b5ff93ae51d9473cfd1aafb44161650ca5ac49164ec4a723809c677ec4fb6c09"
+    },
+    "tests/test_interior_ks.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_interior_ks.py",
+      "sha256_normalized": "6024c6339215014d74ddb7ea0f148a9bc19b5809f7f1e4a4858fc39522ae2aed",
+      "source_sha256": "381dfda1e02618b55b694810f895b06b76358284d5b5458c85fcf90d859df08c"
+    },
+    "tests/test_kappa_synchrotron.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_kappa_synchrotron.py",
+      "sha256_normalized": "0ed20724cc90f6556d5711ceb9d4300834145fbd81b10246c60a13f4f55dee07",
+      "source_sha256": "c4ed18f21b8ec6094e3f1e50d6b7dd948939ca9ce4018ff37d0e89f341eb8ceb"
+    },
+    "tests/test_m2.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_m2.py",
+      "sha256_normalized": "5bb01b99154bfcee0eedad0e242a6a1a189858d7dbfe6d2f8ebbfc132c68b834",
+      "source_sha256": "fb5746ec6e96be12a736a213b038fa6d418d5d06a288b7d63553f510ebfaadc5"
+    },
+    "tests/test_m3_axial.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_m3_axial.py",
+      "sha256_normalized": "38ee840bd7ab65272ded88cf74211716cd8263d9a98569df3b3b64251ca93765",
+      "source_sha256": "41af31a550529d183bd90323512a883373fe446968804c849a0a2c9e5db5ec61"
+    },
+    "tests/test_m3_benchmark.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_m3_benchmark.py",
+      "sha256_normalized": "25924ab6e394ef8759c378970e8bb441e3ba043f45aba8497622f24a29013919",
+      "source_sha256": "6e8d61b9be3fd68bbe0f0f50d663af9a150d2595028458e86da877d15ba9126d"
+    },
+    "tests/test_m3_geodesics.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_m3_geodesics.py",
+      "sha256_normalized": "896e78fef35888a74bb7ea5a31fd781e13112cd41d33f0e08552fe810ea84436",
+      "source_sha256": "ea548d6d99af9f2d0c5077c9ba3e6c46782870660a1976c59c842d4c6d22098b"
+    },
+    "tests/test_m3_validate.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_m3_validate.py",
+      "sha256_normalized": "b53e18ee2bff84be2fa7de6bc2bc0ede14faadc854898a403b7fef6f49281f93",
+      "source_sha256": "8b4b3fdd2796d85636f659238c29c2aeb8a38f88c03b4062bc6fc38a4ff3c19a"
+    },
+    "tests/test_m4_batch.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_m4_batch.py",
+      "sha256_normalized": "bb96e4f80ccbbd592debc4b5708831f511dcc2d8fc0573b674767dbed6741db2",
+      "source_sha256": "ff3915b561a40f53cc43575bc60c547f488009a065bc245d8542134a75ad42c5"
+    },
+    "tests/test_m4_native_benchmark.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_m4_native_benchmark.py",
+      "sha256_normalized": "12bb07d7dc0de6cb1a823d9038a8436758bbdce87d5318d097adbbe239d647da",
+      "source_sha256": "4ce99c3b0295508d2c86ed15c14065fab9f57290cc5d82bf830fb4297206d2da"
+    },
+    "tests/test_m5_display.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_m5_display.py",
+      "sha256_normalized": "6539af5979dc0ca5cb872c7418ba81d40f65a2f46ae3d65af8b1e7d9f838a55d",
+      "source_sha256": "5914cb9bc5807a4bf50cbb8e441da617144581087107728cd64d0564379d4971"
+    },
+    "tests/test_m5_emission.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_m5_emission.py",
+      "sha256_normalized": "e4ac8dd31d7b46238f5a2a039123f0cc52fdfbd82837b9bd616d602445ed1fd8",
+      "source_sha256": "ec86f1601fdf310806ec9d35b42e4ac236cad779a3aac62bf6a037e5ac4955f7"
+    },
+    "tests/test_r1_r5.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_r1_r5.py",
+      "sha256_normalized": "58fe254f34e0b33efb62f69692624f26b618cfc74ed9624ae00b9da9a092f97d",
+      "source_sha256": "d454a06e31faab61df19f0901964f7a328e71f50d41c5dafc2e29ca228aba552"
+    },
+    "tests/test_renderer_and_tail.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_renderer_and_tail.py",
+      "sha256_normalized": "e38f2748fb13c0649061f4bd0abd626a39d1ffae645b3a3f203456adc98f0a68",
+      "source_sha256": "5a66c6350e343ba0cfb36eb8a42161252f41d5da549157fa4eb72084159f089a"
+    },
+    "tests/test_resume_identity.py": {
+      "adaptation": "namespace and standalone reference fixture location",
+      "destination": "validation/python/tests/test_resume_identity.py",
+      "sha256_normalized": "c2af3fe9bae960dfcd7a707e531b3c0ad49d3fd1a8668e15151b1fe236acbd54",
+      "source_sha256": "ff197e037201fdc34a69824f0868740595e5c2ffad63287ef40e769a46008b34"
+    },
+    "tests/test_riaf_physics_audit.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_riaf_physics_audit.py",
+      "sha256_normalized": "78f4771f89ba9f8266f1c21151b723e7908fd24a1a9f667acaec39aaa4b6a4ea",
+      "source_sha256": "f2f714ad4f96072a1df1fd07d26150836c39bdf6e438dd4150a8698ca0c9a99e"
+    },
+    "tests/test_riaf_synchrotron.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_riaf_synchrotron.py",
+      "sha256_normalized": "9788967c092c61a4d156871c43e62954a390fb3a5b8018f03b6d2e06fbfa6864",
+      "source_sha256": "75a0cfcf905e7531c01fdc631a05ba434fda7b7b6895e6035264e9794aff38a9"
+    },
+    "tests/test_suite_scoring.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_suite_scoring.py",
+      "sha256_normalized": "fa8a770b7d87bca97f27554dc21678478736cdf080325d59a39c6d4b741080ec",
+      "source_sha256": "1d71cc31bb4e7b4235035a278f1b0246308defae7c1885e1862d360e2671fe3b"
+    },
+    "tests/test_wave1_stabilization.py": {
+      "adaptation": "namespace and standalone reference fixture location; XMM HitMapCache integration test stays in application",
+      "destination": "validation/python/tests/test_wave1_stabilization.py",
+      "sha256_normalized": "1e692368070641a622dcf7889d3fa1d2adaa704e930b6943d0c3a7cf8ed91de0",
+      "source_sha256": "366866d875a938da301799879704eb88e08d7800f02a709c84c8e86530be1607"
+    },
+    "tests/test_weak_field_roots.py": {
+      "adaptation": "namespace only; optional development verification",
+      "destination": "validation/python/tests/test_weak_field_roots.py",
+      "sha256_normalized": "723463b635e7201410fea3e702aa2ba3b46252ca8f377574a232e2994e0f329b",
+      "source_sha256": "18dae01e4130fe08f24bf5b88be1025ef768bac91a4a1ad2288e7620fd4709e7"
+    }
+  },
+  "source_revision": "728d5d4a6b8e74c5cedd5ad1472d185ae44f92b5",
+  "upstream": "https://github.com/AllHailSeizure/simularity"
+}
