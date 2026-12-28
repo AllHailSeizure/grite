@@ -256,7 +256,7 @@ def _simularity_source_provenance(backend: str, *, include_native: bool) -> dict
     # A package version alone does not identify an untagged branch build.
     # Fingerprint the actual imported Python source and, when used, the
     # native extension binary. Generated caches are deliberately excluded.
-    import simularity
+    import grite_reference
 
     root = Path(grite_reference.__file__).parent
     digest = hashlib.sha256()
@@ -265,7 +265,7 @@ def _simularity_source_provenance(backend: str, *, include_native: bool) -> dict
         digest.update(source.relative_to(root).as_posix().encode("utf-8") + b"\0")
         digest.update(bytes.fromhex(provenance.sha256_file(source)))
     result = {
-        "version": grite_reference.__version__,
+        "version": getattr(grite_reference, "__version__", None),
         "python_source_sha256": digest.hexdigest(),
         "python_source_files": len(sources),
     }

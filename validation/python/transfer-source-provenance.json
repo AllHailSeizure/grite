@@ -61,9 +61,9 @@
       "sha256_normalized": "91be3009ddcaf0729b767a212fce527c26f7278759085f8ecaa09d064bc25df1"
     },
     "src/simularity/transfer/backend.py": {
-      "adaptation": "namespace only",
+      "adaptation": "namespace and explicit reference FluidState factory, no algorithm change",
       "destination": "validation/python/grite_reference/transfer/backend.py",
-      "sha256_normalized": "4d869042e1ed173ae5da5ced8e1357dbdf4e5d590168696ba4a0340bd57e3743"
+      "sha256_normalized": "293e15621e020c3700981725436f9483079f89f95fc8e0049c87fdaa554f8605"
     },
     "src/simularity/transfer/camera.py": {
       "adaptation": "namespace only",
@@ -111,9 +111,9 @@
       "sha256_normalized": "1f71682aaa3c71b993b4813f83b61939609c3a03ef4aebcd9b7b42eace78b480"
     },
     "src/simularity/transfer/grmhd/ipole_compare.py": {
-      "adaptation": "namespace only",
+      "adaptation": "namespace and standalone reference-source provenance, no comparison math change",
       "destination": "validation/python/grite_reference/transfer/grmhd/ipole_compare.py",
-      "sha256_normalized": "56061328100065781c37ecb377ada702a215db2eacb18676cd2c4a1426afacaa"
+      "sha256_normalized": "b762b5590d69f3926ba5fc6ea1ac403cec5122a463654b15d861c00b8577e373"
     },
     "src/simularity/transfer/grmhd/mad.py": {
       "adaptation": "namespace only",
