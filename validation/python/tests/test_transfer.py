@@ -563,3 +563,27 @@ def test_cutoff_safeguards_slowly_contracting_opacity(backend):
     assert ray.optical_depth == pytest.approx(30., abs=1e-12)
     assert ray.intensity_nu == pytest.approx(-np.expm1(-30.), abs=1e-12)
     assert 10. - ray.r_min == pytest.approx(expected_distance, rel=5e-4)
+
+
+def test_native_direct_state_transfer_preserves_camera_normalisation():
+    from grite_reference.ks.backend import native_module
+    from grite_reference.transfer.backend import native_available, native_camera, native_medium
+    if not native_available():
+        pytest.skip("optional native binding unavailable")
+    geometry = Geometry(0., 0., 0.)
+    observer = far_field_observer(geometry, 10., 90.)
+    state = launch_state(observer, pinhole_view(0., 0.))
+    medium = _ConstantMedium(1e-18, 4e-14)
+    native = native_module()
+    wrapped = native_medium(medium)
+    kwargs = dict(r_g_cm=1e11, nu_obs_hz=2.3e11, r_obs=10.,
+                  r_stop=0., r_escape=100., lam_max=1., rtol=1e-10,
+                  atol=1e-12, n_sub=4)
+    camera_ray = native.integrate_transfer_ray(native_camera(observer), state, wrapped, **kwargs)
+    direct_ray = native.integrate_transfer_ray_state(native.Geometry(0., 0., 0.),
+                                                     state, observer.u, wrapped, **kwargs)
+    assert direct_ray == camera_ray
+    reference = integrate_ray(geometry, state, observer.u, medium, backend="python", **kwargs)
+    direct = integrate_ray(geometry, state, observer.u, medium, backend="cpp", **kwargs)
+    assert direct.optical_depth == pytest.approx(reference.optical_depth, rel=1e-10)
+    assert direct.intensity_nu == pytest.approx(reference.intensity_nu, rel=1e-10, abs=0.)
