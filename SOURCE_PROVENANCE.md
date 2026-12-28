@@ -2,7 +2,7 @@
 
 GRITE originated as the native C++20 engine in [AllHailSeizure/simularity](https://github.com/AllHailSeizure/simularity). Copyright (c) 2026 Nate Bosma, MIT license. The original repository retains full commit history.
 
-**Provisional extraction source:** Simularity commit `aa7d4f69f450364d7a040f65563b87216da07061` (M14.2 candidate, [PR #216](https://github.com/AllHailSeizure/simularity/pull/216), built atop [PR #215](https://github.com/AllHailSeizure/simularity/pull/215)). This is a staging snapshot; update to the final reviewed merged source commit before requesting native extraction review or merging.
+**Provisional extraction source:** Simularity commit `33fb7f2dad677077f5db6a200adeb84f161b30cc` (M14.2 candidate, [PR #216](https://github.com/AllHailSeizure/simularity/pull/216), rebased atop reviewed and merged [PR #215](https://github.com/AllHailSeizure/simularity/pull/215)). This is a staging snapshot; update to the final reviewed merged source commit before requesting native extraction review or merging.
 
 The original `cpp/src`, `cpp/include`, `cpp/cli`, `cpp/bindings`, `cpp/cmake`, and `cpp/tests` paths map to the corresponding root-level directories. All files were copied byte-for-byte except removal of existing trailing whitespace in two source lines (camera.cpp and exact.cpp). Root CMake and documentation are adapted for the independent project and optional verification adapter. No solver math, tolerance or fixture changes are part of the extraction. The license is unchanged.
 
