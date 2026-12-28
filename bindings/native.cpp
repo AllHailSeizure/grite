@@ -212,7 +212,11 @@ std::vector<Vec4> numpy_to_launches(const py::array& array) {
 
 class PyTransferMedium : public TransferMedium {
 public:
-    explicit PyTransferMedium(py::object medium) : medium_(std::move(medium)) {
+    PyTransferMedium(py::object medium, py::object fluid_factory)
+        : medium_(std::move(medium)), fluid_factory_(std::move(fluid_factory)) {
+        if (!PyCallable_Check(fluid_factory_.ptr())) {
+            throw py::type_error("fluid_factory must be callable");
+        }
         if (py::hasattr(medium_, "r_max")) {
             py::object value = medium_.attr("r_max");
             if (!value.is_none()) {
@@ -243,7 +247,7 @@ public:
         const FluidState& fluid, const Vec4& k_cov, double nu_hz
     ) const override {
         py::gil_scoped_acquire gil;
-        py::object sample = py::module_::import("simularity.transfer.fluid").attr("FluidState")(
+        py::object sample = fluid_factory_(
             fluid.x,
             fluid.y,
             fluid.z,
@@ -262,6 +266,7 @@ public:
 
 private:
     py::object medium_;
+    py::object fluid_factory_;
     std::optional<double> r_max_;
 };
 
@@ -1367,7 +1372,7 @@ PYBIND11_MODULE(_native, m) {
 
     py::class_<TransferMedium, std::shared_ptr<TransferMedium>>(m, "TransferMedium");
     py::class_<PyTransferMedium, TransferMedium, std::shared_ptr<PyTransferMedium>>(m, "PyTransferMedium")
-        .def(py::init<py::object>(), py::arg("medium"));
+        .def(py::init<py::object, py::object>(), py::arg("medium"), py::arg("fluid_factory"));
 
     py::class_<GoldAnalyticMedium, TransferMedium, std::shared_ptr<GoldAnalyticMedium>>(
         m, "GoldAnalyticMedium"

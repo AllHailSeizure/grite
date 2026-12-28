@@ -94,9 +94,9 @@ jobs:
           if-no-files-found: error
 
   geometry_parity:
-    name: Optional NumPy/SciPy geometry and native parity
+    name: Optional NumPy/SciPy engine and native parity
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -117,11 +117,11 @@ jobs:
           assert len(modules) == 1, modules
           shutil.copy2(modules[0], Path("validation/python/grite_reference/ks") / modules[0].name)
           PY
-      - name: Compare the native engine with independent geometry references
+      - name: Compare native geometry, disc, transfer and plasma with independent references
         working-directory: validation/python
         run: |
-          python -c "import grite_reference.ks._native as native; print(native.__file__)"
-          python -m pytest tests/test_m3_geometry.py tests/test_charge_limits.py tests/test_charge.py tests/test_m4_native_geometry.py tests/test_m4_native_trace.py
+          python -c "import h5py; import grite_reference.ks._native as native; from grite_reference.transfer.backend import native_available, native_grmhd_available; assert native_available() and native_grmhd_available(); print(native.__file__)"
+          python -m pytest tests
 
   tests:
     name: Tests

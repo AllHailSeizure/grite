@@ -1,0 +1,255 @@
+{
+  "files": {
+    "scripts/build_thermal_table.py": {
+      "adaptation": "canonical native-table destinations and repository root; unchanged quadrature and validation",
+      "destination": "validation/tools/build_thermal_table.py",
+      "sha256_normalized": "62a762b34d40f51a7cc0413036b5f45f830e44ee03d6f97e5c39366842431351"
+    },
+    "scripts/thermal_table_reference.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/tools/thermal_table_reference.py",
+      "sha256_normalized": "1bd3e8f739a4cf494b8062325dd4f3b752782a51731a2bf7aabb85c3a0762250"
+    },
+    "src/simularity/disc/__init__.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/disc/__init__.py",
+      "sha256_normalized": "33e37e67f1dfe4dcb943b11769a29ecbd1966c70d37644e85277ecfe73798d4c"
+    },
+    "src/simularity/disc/__main__.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/disc/__main__.py",
+      "sha256_normalized": "25795a7d8b1e75d1c1778f06282d636941127653dd4a019c5ca7db6b495271f1"
+    },
+    "src/simularity/disc/disc.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/disc/disc.py",
+      "sha256_normalized": "3d0dac716051456a9200b26f6f14beb43b2cb7f9ee2eb9543f27629ed2b78e5b"
+    },
+    "src/simularity/disc/display.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/disc/display.py",
+      "sha256_normalized": "99536d2fef821aa90006cc57afb0bf7e3bec99bfb84c09d99df87d6396d58baf"
+    },
+    "src/simularity/disc/flux.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/disc/flux.py",
+      "sha256_normalized": "dcbbe889b523039bb5f2bb85e4190016196bb1c64cca936acfa86c0834210c96"
+    },
+    "src/simularity/disc/observables.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/disc/observables.py",
+      "sha256_normalized": "721faa6fdba7e13425adaf395d4167285bc5855c9e0bd659640a6c63294b9fb3"
+    },
+    "src/simularity/disc/production.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/disc/production.py",
+      "sha256_normalized": "28922f39a12ce2b37c814aa3b3e8797057dc7bcbe38e76ca52572128c995e265"
+    },
+    "src/simularity/disc/trace.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/disc/trace.py",
+      "sha256_normalized": "76dcdd27afad98ba33ba13dd2f79801711b934c6cf45ffcc5acdb4e53022a312"
+    },
+    "src/simularity/transfer/__init__.py": {
+      "adaptation": "omit observatory archive export from development namespace",
+      "destination": "validation/python/grite_reference/transfer/__init__.py",
+      "sha256_normalized": "1be78e6cede2be2764a10086fcbe594c087c5f754c5bce263931b7ed0c15730a"
+    },
+    "src/simularity/transfer/_thermal_table_data.py": {
+      "adaptation": "canonical native table resource path; unchanged metadata and interpolation",
+      "destination": "validation/python/grite_reference/transfer/_thermal_table_data.py",
+      "sha256_normalized": "91be3009ddcaf0729b767a212fce527c26f7278759085f8ecaa09d064bc25df1"
+    },
+    "src/simularity/transfer/backend.py": {
+      "adaptation": "namespace and explicit reference FluidState factory, no algorithm change",
+      "destination": "validation/python/grite_reference/transfer/backend.py",
+      "sha256_normalized": "293e15621e020c3700981725436f9483079f89f95fc8e0049c87fdaa554f8605"
+    },
+    "src/simularity/transfer/camera.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/camera.py",
+      "sha256_normalized": "f75056f8505ddc3b18e5947ba85126a8e5ddd60591dbbbe45a85dc26ab4b8286"
+    },
+    "src/simularity/transfer/fluid.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/fluid.py",
+      "sha256_normalized": "063330a7848b5fd91864d835e4f2a2b9856ecf85f046bcc01a61ef499a6ce763"
+    },
+    "src/simularity/transfer/gold2020.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/gold2020.py",
+      "sha256_normalized": "cabbfce9e231b66eb5f5f1a1b3941c5e4cb2b03ad05dca7ec5a8aaccefe10cb5"
+    },
+    "src/simularity/transfer/grmhd/__init__.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/__init__.py",
+      "sha256_normalized": "4fca245d8e6df50575eeb9a27c83e04a5a2a9b4839bc20e8236f8df3d990259f"
+    },
+    "src/simularity/transfer/grmhd/benchmark.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/benchmark.py",
+      "sha256_normalized": "5f88e5d5c6a60f60f8aaec83634b7d23b624817a42eff5d819733c7a694e7f97"
+    },
+    "src/simularity/transfer/grmhd/coords.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/coords.py",
+      "sha256_normalized": "36b62657d281bbf7d4eea940da943f4fc250d2f02a6d53d7baece0793410a7ed"
+    },
+    "src/simularity/transfer/grmhd/emission.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/emission.py",
+      "sha256_normalized": "f00f99ef863df46ea8e80731c05cbc2152a20b61a6550d43a31539cb962d6a7b"
+    },
+    "src/simularity/transfer/grmhd/hdf5.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/hdf5.py",
+      "sha256_normalized": "e82d79415347ba4c4657dcc71d366a5784621c2eb77bffca021275eb1cd0cc66"
+    },
+    "src/simularity/transfer/grmhd/interp.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/interp.py",
+      "sha256_normalized": "1f71682aaa3c71b993b4813f83b61939609c3a03ef4aebcd9b7b42eace78b480"
+    },
+    "src/simularity/transfer/grmhd/ipole_compare.py": {
+      "adaptation": "namespace and standalone reference-source provenance, no comparison math change",
+      "destination": "validation/python/grite_reference/transfer/grmhd/ipole_compare.py",
+      "sha256_normalized": "b762b5590d69f3926ba5fc6ea1ac403cec5122a463654b15d861c00b8577e373"
+    },
+    "src/simularity/transfer/grmhd/mad.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/mad.py",
+      "sha256_normalized": "b3db6445385c48ca0c7be7c100e17e36125ff33d33c20ddc8d4b79c4264130e9"
+    },
+    "src/simularity/transfer/grmhd/mad_provenance.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/mad_provenance.py",
+      "sha256_normalized": "f3736bb325f5b1a7020e4bc9b3b4f6adeb5d26160836654652c1abb157bb01ca"
+    },
+    "src/simularity/transfer/grmhd/manifest.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/manifest.py",
+      "sha256_normalized": "e264d60309f67ed8d256524e0e54cb03e5f2c8fadf96697694620968c453d4c7"
+    },
+    "src/simularity/transfer/grmhd/medium.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/medium.py",
+      "sha256_normalized": "567288bba25ab004af1f98dc2af4864c1534556f4473911f30df614f4451cd2c"
+    },
+    "src/simularity/transfer/grmhd/pitch.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/pitch.py",
+      "sha256_normalized": "6b230c0f881c8648909af276b9c44e642466946e00a582e89c2946389d45974a"
+    },
+    "src/simularity/transfer/grmhd/plasma.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/plasma.py",
+      "sha256_normalized": "0f097ddd820e519f84e74722f32d305b9202106d8767babce8ed1130f4573a6f"
+    },
+    "src/simularity/transfer/grmhd/provenance.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/grmhd/provenance.py",
+      "sha256_normalized": "0164b623df9f85509b1473986888ff4a714ccf7521543bfa963a422a0434c9c2"
+    },
+    "src/simularity/transfer/integrator.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/integrator.py",
+      "sha256_normalized": "9ee3017f619a29a57eeaf29abddfcad86e85d651dbd232d64866ecf4ea5a4aec"
+    },
+    "src/simularity/transfer/jet.py": {
+      "adaptation": "omit only observatory NPZ export; all model and render physics preserved",
+      "destination": "validation/python/grite_reference/transfer/jet.py",
+      "sha256_normalized": "5499d008f6a0f0385ef04be03caad93ac46f4e51d5b8986e42669b3e249f9b9d"
+    },
+    "src/simularity/transfer/riaf.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/riaf.py",
+      "sha256_normalized": "fa288ee8c12b83cf852a2b45374698d9d9e4dff1827d92218282c533dc210a2a"
+    },
+    "src/simularity/transfer/synchrotron.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/synchrotron.py",
+      "sha256_normalized": "bb49fa5dd44fdd2e1891a5a64cd698853007b6b6883c1435cfa4ef5016cfa386"
+    },
+    "src/simularity/transfer/thermal_table.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/thermal_table.py",
+      "sha256_normalized": "1d257df682527bef91b761d9c597c94627f9aab2938a0fcb265b3f5494e7ca75"
+    },
+    "src/simularity/transfer/units.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/transfer/units.py",
+      "sha256_normalized": "fbe016b7241ab7d57bb4e81bc241b097490624a65ebf563d16b2cb638e707347"
+    },
+    "tests/test_grmhd.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_grmhd.py",
+      "sha256_normalized": "63fb1cb1aeab6168b6b2d5d9ef0dd1972a0b6f1f2297b4f39d8f5a109ac32731"
+    },
+    "tests/test_grmhd_geometry_and_camera.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_grmhd_geometry_and_camera.py",
+      "sha256_normalized": "e9b0e425120db0a13bdebe0ec83ba8dd57f28ee541f73c5e903ccd03f2286c6b"
+    },
+    "tests/test_grmhd_native.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_grmhd_native.py",
+      "sha256_normalized": "f34cb579c385ad3bcf106fe703b11bacbeef33969dac044c9ceeaa20c3e5e82a"
+    },
+    "tests/test_grmhd_species_heating.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_grmhd_species_heating.py",
+      "sha256_normalized": "f535d4d44610f40e6efc35ceff41a2d42aece09793fea67ba442af9e9557a28d"
+    },
+    "tests/test_grmhd_transfer.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_grmhd_transfer.py",
+      "sha256_normalized": "d2c9833b32aa9cbfaa80c25653df84e29e6f470586ff2e9001fa3f95bb7d7e34"
+    },
+    "tests/test_jet.py": {
+      "adaptation": "exercise same physical three-frequency image directly; archive/CLI checks remain application-owned; all physical assertions retained",
+      "destination": "validation/python/tests/test_jet.py",
+      "sha256_normalized": "5d6af240945938757560e78e7cadfa9de17a3cde7d996cae15b360aa6006ab3c"
+    },
+    "tests/test_m5_disc.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_m5_disc.py",
+      "sha256_normalized": "abcf7942d241640115b2528136b8ba78713af6b9a9a76ec7ec33397525681c49"
+    },
+    "tests/test_m5_native.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_m5_native.py",
+      "sha256_normalized": "a80713ba2aebe5318514605b29cf5121bb34aca8524b19d8649de08db9d66fa1"
+    },
+    "tests/test_mad_jet_sheath.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_mad_jet_sheath.py",
+      "sha256_normalized": "d6d4fe06df438021cee76c9708baf0d9b7311f48c3433518ce16c46a36af9ead"
+    },
+    "tests/test_thermal_table.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_thermal_table.py",
+      "sha256_normalized": "07f7c65b3efb72da54032e625c1cf49abeaef5a558df1fdc0251d706a638595e"
+    },
+    "tests/test_transfer.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_transfer.py",
+      "sha256_normalized": "9b91531e026feb700b9c989d1b952d916a0d928fc53fbefe28908e70f0cc4cf5"
+    },
+    "tests/test_transfer_geometry_consistency.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_transfer_geometry_consistency.py",
+      "sha256_normalized": "8d9c0b4cc04bda7822d3cf779b573cb8ab659356013e9d6b26ab86c5ef7d7e4b"
+    },
+    "tests/test_transfer_native.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_transfer_native.py",
+      "sha256_normalized": "7f61d8daf079342ce10b705636f97b54093a9b5b370dc795d7c7f58dc23aecf2"
+    },
+    "tests/test_transfer_pool.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_transfer_pool.py",
+      "sha256_normalized": "830b2bd76936eff8e892d12226862c5394ac4dfac01b09de021975447b6dbd5d"
+    }
+  },
+  "upstream_commit": "728d5d4a6b8e74c5cedd5ad1472d185ae44f92b5"
+}
