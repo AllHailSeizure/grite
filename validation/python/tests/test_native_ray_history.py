@@ -1,0 +1,39 @@
+"""A native history is the accepted trace, not a second Python solve."""
+
+import math
+
+import numpy as np
+import pytest
+
+from grite_reference.ks.backend import native_module, native_observer
+from grite_reference.ks.camera import CartesianObserver
+from grite_reference.bl.observer.observer import Event
+
+pytest.importorskip("grite_reference.ks._native")
+
+
+@pytest.mark.parametrize("outward", [True, False])
+def test_native_history_uses_same_trace_and_finite_endpoint(outward):
+    camera = CartesianObserver.from_bl(Event(1., 0., 10.), "static")
+    observer = native_observer(camera)
+    direction = camera.pointing(outward)
+    native = native_module()
+    options = {"rtol": 1e-10, "atol": 1e-12, "sample_captured": True}
+    plain = native.trace_observer(observer, direction, **options)
+    recorded = native.trace_observer_history(observer, direction, **options)
+    assert recorded["result"]["ray_class"] == plain["ray_class"]
+    assert recorded["result"]["failure"] == plain["failure"]
+    assert plain["ray_class"] == ("escaped" if outward else "captured")
+    t, y = recorded["affine"], recorded["states"]
+    assert t[0] == 0 and np.all(np.diff(t) > 0)
+    assert y.shape == (len(t), 8) and len(t) > 1
+    assert np.isfinite(y).all()
+    np.testing.assert_allclose(y[0, :4], [camera.event.T, camera.event.x,
+                                          camera.event.y, camera.event.z], atol=1e-14)
+    radius = np.linalg.norm(y[-1, 1:4])
+    # Schwarzschild outward handoff is 200 M, inward finite sampled
+    # radius is 2 M + min(0.2, 0.5 * (10 M - 2 M)).
+    assert radius == pytest.approx(200. if outward else 2.2, abs=1e-7)
+    assert bool(recorded["asymptotic_tail_not_sampled"]) is outward
+    if outward:
+        assert 1.0 / recorded["result"]["E"] == pytest.approx(1.0 / math.sqrt(.8), rel=1e-10)

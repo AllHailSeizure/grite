@@ -487,6 +487,48 @@ int main() {
         check_near(wound.phi - base.phi, 4.0 * 3.141592653589793, 1e-9, "polar continuation keeps unwrapped azimuth");
     }
 
+    {
+        const auto camera = CartesianObserver::from_bl(1.0, 0.0, 10.0);
+        for (bool outward : {true, false}) {
+            TraceOptions options;
+            options.sample_captured = true;
+            const auto direction = camera.pointing(outward);
+            const auto bare = trace_observer(camera, direction, options);
+            const auto history = trace_observer_history(camera, direction, options);
+            check(history.result.ray_class == bare.ray_class &&
+                  history.result.failure == bare.failure &&
+                  history.result.theta == bare.theta &&
+                  history.result.phi == bare.phi &&
+                  history.result.sample_r == bare.sample_r,
+                  "recording the actual accepted states does not change the trace result");
+            check(history.samples.size() > 1, "integrated ray has accepted samples");
+            check(history.samples.front().affine == 0.0, "history includes launch");
+            for (size_t i = 1; i < history.samples.size(); ++i) {
+                check(history.samples[i].affine > history.samples[i - 1].affine,
+                      "history affine is strictly monotonic");
+            }
+            const auto& end = history.samples.back().state;
+            const double radius = kerr_radius_of(camera.geometry, end);
+            if (outward) {
+                check(history.asymptotic_tail_not_sampled, "finite history explicitly omits tail");
+                check(bare.handoff_r.has_value(), "escaped reference has finite handoff");
+                if (bare.handoff_r) check_near(radius, *bare.handoff_r, 1e-7, "history endpoint matches handoff");
+            } else {
+                check(!history.asymptotic_tail_not_sampled, "capture has no asymptotic tail");
+                check(bare.sample_r.has_value(), "captured reference has sample radius");
+                if (bare.sample_r) check_near(radius, *bare.sample_r, 1e-9, "history endpoint matches capture sample");
+            }
+        }
+        const auto capture = trace_observer_history(camera, camera.pointing(false));
+        check(capture.result.ray_class == "captured" && capture.samples.size() == 1,
+              "unsampled analytical capture records launch only");
+        TraceOptions limited;
+        limited.nfev_max = 1;
+        const auto failed = trace_observer_history(camera, camera.pointing(true), limited);
+        check(failed.result.ray_class == "unresolved" && failed.result.failure.has_value(),
+              "history does not hide unresolved budget exhaustion");
+    }
+
     if (g_failures) {
         std::cerr << g_failures << " trace checks failed\n";
         return 1;
