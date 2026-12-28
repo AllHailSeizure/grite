@@ -1,0 +1,48 @@
+{
+  "files": {
+    "src/simularity/worldline/__init__.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/worldline/__init__.py",
+      "sha256_normalized": "aa728dadf6b1cdd2595671c07caa5e85ba17a2086b9a781ac7a84aa560af14f9",
+      "source_sha256": "872d9acbe38b5ff3dfe1b1dc7bee90aa1584352a804614ab6024aa3aa293edcc"
+    },
+    "src/simularity/worldline/connection.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/worldline/connection.py",
+      "sha256_normalized": "9fc24bfdefe73a9136a9c1926b3074c1691a2b5fdeeb088828a000811eec6952",
+      "source_sha256": "18a05de1e8db45042893b5895a19966f8b6667d486c5999f43e0c5b986f7ab18"
+    },
+    "src/simularity/worldline/integrate.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/worldline/integrate.py",
+      "sha256_normalized": "27c0c195126ef23376b6036af9a81b51ae9372a1455c5596d6fb8ca874584da4",
+      "source_sha256": "ed5930a684c1496cf4a7eb138998e7a4fa5ea9ce7d31e7fcf80894b80e269957"
+    },
+    "src/simularity/worldline/tetrad.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/worldline/tetrad.py",
+      "sha256_normalized": "fc73140ae037882fcd7c12af4d1b9a6e2ea612ebf75de2305bfa832ed04436f5",
+      "source_sha256": "5182b18c4565cd1073b6199882926f1c03e9319ad9b53807bb8c6e95033e773b"
+    },
+    "tests/test_worldline.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_worldline.py",
+      "sha256_normalized": "f43767643102219e3033e7cdb06f599ae71472d85a4a13225969be592729354f",
+      "source_sha256": "ed85cd35243b43b4b0e4c9405f7588573aa0b8abc510e75e77093b78b6b41198"
+    },
+    "tests/test_worldline_audit.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_worldline_audit.py",
+      "sha256_normalized": "2a8e9e750312d4fc8f1fdf1f76efe77e193086338966c1068235a3c9a6a17de4",
+      "source_sha256": "5dd14a1d05f374219f35e9964f7cbcbd06a2ec03b211e4327df6b4e031c873c0"
+    },
+    "tests/test_worldline_native.py": {
+      "adaptation": "namespace; sequence render test remains application-side (no assertions removed from engine tests)",
+      "destination": "validation/python/tests/test_worldline_native.py",
+      "sha256_normalized": "874358104641a2ee9a114ffb609b1b6f4a0808534998bb301e5b63fcab565513",
+      "source_sha256": "de9735cfbf4df6a76d928fb33075b50f363e6e91cd94bd90aceef96e9263639d"
+    }
+  },
+  "source_revision": "728d5d4a6b8e74c5cedd5ad1472d185ae44f92b5",
+  "upstream": "https://github.com/AllHailSeizure/simularity"
+}
