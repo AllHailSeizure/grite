@@ -48,7 +48,9 @@ jobs:
       - name: Build native-only library and executable
         shell: bash
         run: |
-          cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release -DGRITE_SOURCE_REVISION="$(git rev-parse HEAD)" -DGRITE_BUILD_TESTS=ON -DGRITE_BUILD_CLI=ON -DGRITE_INSTALL=ON -DGRITE_BUILD_PYTHON_BINDINGS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Python=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_pybind11=TRUE
+          revision=$(git rev-parse HEAD)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release "-DGRITE_SOURCE_REVISION=$revision" -DGRITE_BUILD_TESTS=ON -DGRITE_BUILD_CLI=ON -DGRITE_INSTALL=ON -DGRITE_BUILD_PYTHON_BINDINGS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Python=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_pybind11=TRUE
           cmake --build build/native --config Release --parallel 2
           ctest --test-dir build/native -C Release --output-on-failure
           cmake --install build/native --config Release --prefix "$PWD/build/install"
