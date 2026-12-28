@@ -1,0 +1,78 @@
+# A real Actions job on the PR merge/head check suite. No PR code is executed.
+# Its independent name permits a verified migration from the legacy API check.
+name: Codex required review
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: codex-required-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  exact_head:
+    name: Codex exact-head review
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Require the authenticated clean review for this exact head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          import sys
+          import time
+
+          # Load the trusted base-branch checker, not the proposed PR code.
+          sys.path.insert(0, "scripts")
+          from codex_gate import api, cleared
+
+          repo = os.environ["REPO"]
+          number = int(os.environ["PR_NUMBER"])
+          expected = os.environ["EXPECTED_HEAD"]
+          path = f"repos/{repo}/pulls/{number}"
+
+          def check_head():
+              pr = api(path)
+              if (pr["state"] != "open" or pr["base"]["ref"] != "master"
+                      or pr["head"]["sha"] != expected):
+                  raise SystemExit("PR closed, retargeted or changed; refusing stale review")
+
+          deadline = time.monotonic() + 900
+          while True:
+              check_head()
+              pages = api(f"repos/{repo}/issues/{number}/comments?per_page=100",
+                          "--paginate", "--slurp")
+              comments = [c for page in pages for c in page]
+              # A same-head review request invalidates the previous completion.
+              requests = [c["created_at"] for c in comments
+                          if (c.get("body") or "").strip() == "@codex review"]
+              summaries = [c["updated_at"] for c in comments
+                           if c.get("user", {}).get("login") == "chatgpt-codex-connector[bot]"
+                           and c.get("user", {}).get("type") == "Bot"
+                           and "<!-- codex-pull-request-review-summary -->" in (c.get("body") or "")]
+              fresh = not requests or (summaries and max(summaries) > max(requests))
+              if fresh and cleared(comments, expected):
+                  check_head()
+                  print(f"Authenticated Codex review cleared {expected}")
+                  break
+              if time.monotonic() >= deadline:
+                  raise SystemExit("No clean completed current-head Codex review; rerun after review")
+              time.sleep(20)
+          PY
