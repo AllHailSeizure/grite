@@ -93,6 +93,24 @@ int main() {
         options.rtol = 1e-10;
         options.atol = 1e-12;
         const DiscHit hit = trace_disc_observer(camera, unit, disc, options);
+        const auto history = trace_disc_observer_history(camera, unit, disc, options);
+        check(history.result.hit == hit.hit && history.result.status == hit.status &&
+              history.result.order == hit.order && history.result.r == hit.r &&
+              history.result.g == hit.g && history.result.phi == hit.phi,
+              "disc history preserves chosen hit and crossing order");
+        check(!history.contains_artificial_nudge, "ordinary disc fixtures need no artificial nudge");
+        check(history.samples.size() > 1, "integrated disc hit retains finite path");
+        check(history.samples.front().affine == 0.0, "disc history includes the launch");
+        for (size_t i = 1; i < history.samples.size(); ++i) {
+            check(history.samples[i].affine > history.samples[i - 1].affine,
+                  "disc history strictly increasing after discarded continuation is clipped");
+        }
+        if (hit.r && !history.samples.empty()) {
+            const auto& end = history.samples.back().state;
+            check_near(kerr_radius_of(camera.geometry, end), *hit.r, 1e-8,
+                       "disc history ends at the selected root, not a later solver endpoint");
+            check_near(end.z, 0.0, 1e-9, "disc endpoint lies in the equator");
+        }
         check(hit.hit && hit.r.has_value() && hit.g.has_value(), "face-on Schwarzschild ray hits the disc");
         if (hit.hit && hit.r.has_value() && hit.g.has_value()) {
             const double expected =
@@ -120,6 +138,24 @@ int main() {
         options.rtol = 1e-10;
         options.atol = 1e-12;
         const DiscHit hit = trace_disc_observer(camera, unit, disc, options);
+        const auto history = trace_disc_observer_history(camera, unit, disc, options);
+        check(history.result.hit == hit.hit && history.result.status == hit.status &&
+              history.result.order == hit.order && history.result.r == hit.r &&
+              history.result.g == hit.g && history.result.phi == hit.phi,
+              "disc history preserves chosen hit and crossing order");
+        check(!history.contains_artificial_nudge, "ordinary disc fixtures need no artificial nudge");
+        check(history.samples.size() > 1, "integrated disc hit retains finite path");
+        check(history.samples.front().affine == 0.0, "disc history includes the launch");
+        for (size_t i = 1; i < history.samples.size(); ++i) {
+            check(history.samples[i].affine > history.samples[i - 1].affine,
+                  "disc history strictly increasing after discarded continuation is clipped");
+        }
+        if (hit.r && !history.samples.empty()) {
+            const auto& end = history.samples.back().state;
+            check_near(kerr_radius_of(camera.geometry, end), *hit.r, 1e-8,
+                       "disc history ends at the selected root, not a later solver endpoint");
+            check_near(end.z, 0.0, 1e-9, "disc endpoint lies in the equator");
+        }
         check(hit.hit, "turning-point ray that dips inside the gap still hits the disc");
         check(hit.order == 1, "turning-point hit is the first lensed image");
         check(hit.status == "hit", "turning-point hit status");
