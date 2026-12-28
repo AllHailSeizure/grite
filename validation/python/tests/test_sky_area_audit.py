@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 
-from grite_reference.ks.backend import native_module
+from grite_reference.sky.backend import native_available
 from grite_reference.sky.milkyway import SkyMap
 from grite_reference.sky.project import (
     observed_omega_grid, project_stars_quads, quad_solid_angle_grid,
@@ -18,7 +18,7 @@ from grite_reference.sky.adaptive import _triangle_area
 @pytest.mark.parametrize('size', [3,9,33])
 @pytest.mark.parametrize('fov', [math.radians(20), math.radians(120)])
 def test_unlensed_unit_flux_at_finite_pixel_size(backend,size,fov):
-    if backend == 'cpp' and native_module() is None:
+    if backend == 'cpp' and not native_available():
         pytest.skip('native extension unavailable')
     for lens, mass in [('unlensed', 1.),('weak-field',0.)]:
         # Central star and an off-axis direction, strictly inside distinct pixels.
@@ -36,7 +36,7 @@ def test_unlensed_unit_flux_at_finite_pixel_size(backend,size,fov):
 
 @pytest.mark.parametrize('backend', ['python','cpp'])
 def test_large_triangle_quad_and_flux(backend):
-    if backend == 'cpp' and native_module() is None:
+    if backend == 'cpp' and not native_available():
         pytest.skip('native extension unavailable')
     angles=np.deg2rad([0.,120.,240.,300.])
     v=np.column_stack([np.cos(angles),np.sin(angles),np.full(4,.1)])
