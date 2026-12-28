@@ -1,0 +1,120 @@
+{
+  "files": {
+    "src/simularity/sky/adaptive.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/adaptive.py",
+      "sha256_normalized": "90462e599709653c29001ddb9a1f9589635d9b2fd8297290612fd629248b0b1b",
+      "source_sha256": "19ba9cb7e305ba6a46e5e47932815fd18473d1ace62f376a26052d3a061eda26"
+    },
+    "src/simularity/sky/backend.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/backend.py",
+      "sha256_normalized": "0743529eeff4521741990ad60405b9bdf91e518075bd69f356f5f29e31b74ddf",
+      "source_sha256": "42ef55e6e1efde32cb2a866ee724b5dd67a8fea3e2afb26e3fbd43f1378bfc2e"
+    },
+    "src/simularity/sky/exr.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/exr.py",
+      "sha256_normalized": "23dcc63382ce33b23d6cb8700cc5f4cd31a59ade76c7ee0634151c32d6e43660",
+      "source_sha256": "23dcc63382ce33b23d6cb8700cc5f4cd31a59ade76c7ee0634151c32d6e43660"
+    },
+    "src/simularity/sky/frames.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/frames.py",
+      "sha256_normalized": "5397391dacf3ba4d99512c5b8891d30d4c1c6f2957d3280dbe99136670943a7b",
+      "source_sha256": "5397391dacf3ba4d99512c5b8891d30d4c1c6f2957d3280dbe99136670943a7b"
+    },
+    "src/simularity/sky/index.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/index.py",
+      "sha256_normalized": "d660c37cab54e54c349e97f849f5fb68d79f2d3c819239599774ba72705ef521",
+      "source_sha256": "83fa47536afb74c8406cac7eadee21f29cb7b492a1a9495b2fc4c6e4bb65bd43"
+    },
+    "src/simularity/sky/license.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/license.py",
+      "sha256_normalized": "7c7f582cc6a402f835e0f7460b36919715fa544ce46aeda6c03aaba9a1cbf8fc",
+      "source_sha256": "7c7f582cc6a402f835e0f7460b36919715fa544ce46aeda6c03aaba9a1cbf8fc"
+    },
+    "src/simularity/sky/milkyway.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/milkyway.py",
+      "sha256_normalized": "bdcb4bfc0ab39565e22221adf8e1924d1114aea92f42aa48716ff83243cad35d",
+      "source_sha256": "f23fb4fa1989ca9b349f79fe34a84390d27f275df84c626bcbf71c322b61ab88"
+    },
+    "src/simularity/sky/photometry.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/photometry.py",
+      "sha256_normalized": "c46e50f603b74f8e196e31c9f874356cf307e71d1b54508b73b60539cc7c9fc3",
+      "source_sha256": "c46e50f603b74f8e196e31c9f874356cf307e71d1b54508b73b60539cc7c9fc3"
+    },
+    "src/simularity/sky/project.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/project.py",
+      "sha256_normalized": "5784341c3741534de2038c7d3414ec33d207fc7fb3934e742ff8333f399188a7",
+      "source_sha256": "4476f648c9545594514895f4164ad08172e13d598e07cf5c457641c82e5221e3"
+    },
+    "src/simularity/sky/provenance.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/provenance.py",
+      "sha256_normalized": "4263854fe1d5a5f9a044f2e90ba0584d52a122a8ce85db73c14206e5d6af9403",
+      "source_sha256": "4263854fe1d5a5f9a044f2e90ba0584d52a122a8ce85db73c14206e5d6af9403"
+    },
+    "src/simularity/sky/render.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/render.py",
+      "sha256_normalized": "ed835b5e5df3cc075e78de5b24d8a17617d8355cb0e3d8d6300d4315ade2d19a",
+      "source_sha256": "8ab88934ffde480138a6d893444763aa84cac20962b8cef2de05b66ad7640055"
+    },
+    "src/simularity/sky/roots.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/roots.py",
+      "sha256_normalized": "a0625fbe19b9a506238ee13926cbc05f15056398194954aa2aab25e8f617936d",
+      "source_sha256": "a0625fbe19b9a506238ee13926cbc05f15056398194954aa2aab25e8f617936d"
+    },
+    "src/simularity/sky/schema.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/schema.py",
+      "sha256_normalized": "7f1ed297b42d78353ee7ec07811da00c0048687d370b8eb8db637c934b0d105c",
+      "source_sha256": "c730fde4ea3fe70f367e5c9803ab33e183b9c4d125c09fabc2d6e994249ff57d"
+    },
+    "src/simularity/sky/shift.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/grite_reference/sky/shift.py",
+      "sha256_normalized": "ef89d215226682b621140bfdf244bcd3850acdb4f08e95620bd21a99f36cb7cd",
+      "source_sha256": "0e10668c350b2f5ba26c51ec2c4acee674bd9b1fe75b56df65d3670c5a066965"
+    },
+    "tests/test_adaptive_sky.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_adaptive_sky.py",
+      "sha256_normalized": "ba6f90f646a0b9e601b9b10d03f0300143e7c85787ec5692fdc691a1653314ba",
+      "source_sha256": "5cc359e2efe22024b028ed8faa591fbf77693b14e6728503925031fb2cda3255"
+    },
+    "tests/test_sky_area_audit.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_sky_area_audit.py",
+      "sha256_normalized": "fcb4ef7d33e02ed469126e075b0cfe0e662498a9c440363ba8f6b0552e5f6095",
+      "source_sha256": "4bb6ceb1ec17223ba1ae5187ba11d19ad3a53d9c2c36d4661dfc15a373657351"
+    },
+    "tests/test_sky_native.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_sky_native.py",
+      "sha256_normalized": "2b01f3b0c546c2cfcd58834e737829f72e658db7cba53f6a8b619ce2241a4126",
+      "source_sha256": "603f81d387a8f40d2c4c700f28611d1ce122394bd40b90d5cf0a99bd864e47cd"
+    },
+    "tests/test_sky_projection.py": {
+      "adaptation": "namespace; application manifest, licensing and file EXR tests remain in Simularity",
+      "destination": "validation/python/tests/test_sky_projection.py",
+      "sha256_normalized": "b455abdf271458c919da54bdd0c611e83d8915fa9668f5d1cb58b83bfcf41b75",
+      "source_sha256": "e6f0f9fa1b5842a6baf3c17dd255680459f57436c68b85ffdc05fc31d89fe6a1"
+    },
+    "tests/test_traced_sky.py": {
+      "adaptation": "namespace only",
+      "destination": "validation/python/tests/test_traced_sky.py",
+      "sha256_normalized": "430775b4d4ce2158fff128cb1ff80a555184e82c4725bec76d35ca7584343265",
+      "source_sha256": "b242281fa7b827a2e8899e98f4b80e672ee63a87d6ab15fcef08f8fae0ed6dba"
+    }
+  },
+  "source_revision": "728d5d4a6b8e74c5cedd5ad1472d185ae44f92b5",
+  "upstream": "https://github.com/AllHailSeizure/simularity"
+}
