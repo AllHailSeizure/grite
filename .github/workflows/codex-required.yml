@@ -59,7 +59,16 @@ jobs:
               check_head()
               pages = api(f"repos/{repo}/issues/{number}/comments?per_page=100",
                           "--paginate", "--slurp")
-              if cleared([c for page in pages for c in page], expected):
+              comments = [c for page in pages for c in page]
+              # A same-head review request invalidates the previous completion.
+              requests = [c["created_at"] for c in comments
+                          if (c.get("body") or "").strip() == "@codex review"]
+              summaries = [c["updated_at"] for c in comments
+                           if c.get("user", {}).get("login") == "chatgpt-codex-connector[bot]"
+                           and c.get("user", {}).get("type") == "Bot"
+                           and "<!-- codex-pull-request-review-summary -->" in (c.get("body") or "")]
+              fresh = not requests or (summaries and max(summaries) > max(requests))
+              if fresh and cleared(comments, expected):
                   check_head()
                   print(f"Authenticated Codex review cleared {expected}")
                   break

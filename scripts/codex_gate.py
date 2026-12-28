@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import time
 
 BOT = "chatgpt-codex-connector[bot]"
 CHECK_NAME = "Codex review gate"
@@ -21,6 +22,10 @@ def cleared(comments: list[dict], head: str) -> bool:
     if not candidates:
         return False
     latest = max(candidates, key=lambda c: (c.get("updated_at", ""), c.get("id", 0)))
+    requests = [c.get("created_at", "") for c in comments
+                if (c.get("body") or "").strip() == "@codex review"]
+    if requests and latest.get("updated_at", "") <= max(requests):
+        return False
     match = STATE.search(latest["body"])
     if not match:
         return False
@@ -39,6 +44,40 @@ def cleared(comments: list[dict], head: str) -> bool:
 def api(path, *args):
     raw = subprocess.check_output(["gh", "api", path, *args], text=True, encoding="utf-8")
     return json.loads(raw)
+
+
+def reconcile_real_job(repo, number, head):
+    """Re-run the real PR workflow when its conclusion contradicts latest review.
+
+    The issue_comment workflow runs trusted default-branch code. It never
+    fabricates the required check; GitHub reruns the actual polling workflow.
+    """
+    workflow = f"repos/{repo}/actions/workflows/codex-required.yml/runs"
+    path = f"repos/{repo}/pulls/{number}"
+    # The polling job can complete just as an edited summary arrives. Wait for
+    # its real conclusion, checking the head and latest authenticated state.
+    deadline = time.monotonic() + 1020
+    while time.monotonic() < deadline:
+        pr = api(path)
+        if pr["state"] != "open" or pr["base"]["ref"] != "master" or pr["head"]["sha"] != head:
+            return
+        runs = api(workflow + f"?event=pull_request&head_sha={head}&per_page=100")
+        own = [r for r in runs["workflow_runs"]
+               if r["head_sha"] == head
+               and any(p["number"] == number for p in r["pull_requests"])]
+        if not own:
+            return
+        run = max(own, key=lambda r: r["id"])
+        if run["status"] != "completed":
+            time.sleep(10)
+            continue
+        pages = api(f"repos/{repo}/issues/{number}/comments?per_page=100", "--paginate", "--slurp")
+        ok = cleared([c for page in pages for c in page], head)
+        if (run["conclusion"] == "success") != ok:
+            # Rerunning the actual workflow resets the required check to pending.
+            subprocess.check_call(["gh", "run", "rerun", str(run["id"]), "--repo", repo])
+        return
+    raise SystemExit("Timed out waiting to reconcile required review workflow")
 
 
 def main():
@@ -69,6 +108,8 @@ def main():
     else:
         api(f"repos/{repo}/check-runs", "--method", "POST", "-f", "head_sha=" + head, *payload)
     print(f"{CHECK_NAME}: {'clear' if ok else 'waiting for review'} ({head})")
+    if os.environ.get("RECONCILE_REAL_JOB") == "true":
+        reconcile_real_job(repo, number, head)
 
 
 if __name__ == "__main__":
