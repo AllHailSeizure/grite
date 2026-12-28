@@ -126,7 +126,7 @@ def test_export_and_resume(tmp_path, monkeypatch):
 def test_source_hash(tmp_path):
     for name in ("geodesic", "observer"):
         before = code_identity(tmp_path)
-        domain = tmp_path / "src" / "simularity" / "bl" / name
+        domain = tmp_path / "validation" / "python" / "grite_reference" / "bl" / name
         domain.mkdir(parents=True)
         (domain / "camera.py").write_text("# edited")
         assert code_identity(tmp_path) != before

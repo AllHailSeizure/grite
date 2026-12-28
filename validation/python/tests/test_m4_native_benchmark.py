@@ -77,7 +77,7 @@ def test_fixed_cheap_passed_requires_the_measured_rung():
 
 
 def test_historical_m3_summary_reads_committed_baseline():
-    payload = load_historical_cartesian_timing(Path("reports/m3_timing.json"))
+    payload = load_historical_cartesian_timing(Path(__file__).resolve().parents[1] / "fixtures" / "m3_timing.json")
     summary = historical_cartesian_summary(payload)
     assert summary["available"] is True
     assert summary["cheap"]["name"] == "mid"

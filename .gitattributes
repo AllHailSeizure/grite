@@ -1,2 +1,5 @@
 # Preserve the original frozen geometry fixture bytes.
 validation/python/tests/m4_baseline_fixtures.json -text
+
+# Preserve the exact historical timing fixture from Simularity.
+validation/python/fixtures/m3_timing.json -text

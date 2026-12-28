@@ -1,5 +1,11 @@
 {
   "files": {
+    "reports/m3_timing.json": {
+      "adaptation": "exact original committed historical timing evidence, archived as fixture rather than regenerated",
+      "destination": "validation/python/fixtures/m3_timing.json",
+      "sha256_normalized": "612bf8de5d07f0f3e6d44e1d8f9dab463559eb879f87586b0e23b7bf67b66dfe",
+      "source_sha256": "612bf8de5d07f0f3e6d44e1d8f9dab463559eb879f87586b0e23b7bf67b66dfe"
+    },
     "scripts/render_final.py": {
       "adaptation": "namespace and standalone reference fixture location",
       "destination": "validation/python/scripts/render_final.py",
@@ -43,9 +49,9 @@
       "source_sha256": "c4ed18f21b8ec6094e3f1e50d6b7dd948939ca9ce4018ff37d0e89f341eb8ceb"
     },
     "tests/test_m2.py": {
-      "adaptation": "namespace only; optional development verification",
+      "adaptation": "namespace only; optional development verification; migrated source/fixture location only",
       "destination": "validation/python/tests/test_m2.py",
-      "sha256_normalized": "5bb01b99154bfcee0eedad0e242a6a1a189858d7dbfe6d2f8ebbfc132c68b834",
+      "sha256_normalized": "1269093ae94a676b9a1f01873b7ea1307d59d7fd3152e9b96d887c701ca361f6",
       "source_sha256": "fb5746ec6e96be12a736a213b038fa6d418d5d06a288b7d63553f510ebfaadc5"
     },
     "tests/test_m3_axial.py": {
@@ -79,9 +85,9 @@
       "source_sha256": "ff3915b561a40f53cc43575bc60c547f488009a065bc245d8542134a75ad42c5"
     },
     "tests/test_m4_native_benchmark.py": {
-      "adaptation": "namespace only; optional development verification",
+      "adaptation": "namespace only; optional development verification; migrated source/fixture location only",
       "destination": "validation/python/tests/test_m4_native_benchmark.py",
-      "sha256_normalized": "12bb07d7dc0de6cb1a823d9038a8436758bbdce87d5318d097adbbe239d647da",
+      "sha256_normalized": "0d216a1a82d37bed264c557121b2471e757fbf05e200070f9606aad5d0646166",
       "source_sha256": "4ce99c3b0295508d2c86ed15c14065fab9f57290cc5d82bf830fb4297206d2da"
     },
     "tests/test_m5_display.py": {
