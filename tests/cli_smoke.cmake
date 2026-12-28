@@ -32,6 +32,10 @@ endif()
 
 run_ok(trace trace --r 10)
 string(JSON schema GET "${trace}" schema_version)
+string(JSON revision GET "${trace}" engine_revision)
+if(DEFINED GRITE_EXPECTED_REVISION AND NOT revision STREQUAL GRITE_EXPECTED_REVISION)
+    message(FATAL_ERROR "Expected compiled revision ${GRITE_EXPECTED_REVISION}, got ${revision}")
+endif()
 string(JSON class GET "${trace}" ray_class)
 string(JSON g GET "${trace}" frequency_ratio)
 if(NOT schema EQUAL 1 OR NOT class STREQUAL "escaped" OR

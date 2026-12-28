@@ -1,3 +1,4 @@
+#include "grite/version.hpp"
 #include "simularity/batch.hpp"
 #include "simularity/camera.hpp"
 #include "simularity/charts.hpp"
@@ -586,6 +587,8 @@ py::dict constants_to_dict(const CartesianConstants& c) {
 }  // namespace
 
 PYBIND11_MODULE(_native, m) {
+    m.attr("grite_version") = py::str(grite::version.data(), grite::version.size());
+    m.attr("grite_revision") = py::str(grite::revision.data(), grite::revision.size());
     m.doc() = "C++20 Kerr-Schild geometry, charts, conserved quantities and camera initialization";
 
     py::class_<Geometry>(m, "Geometry")
