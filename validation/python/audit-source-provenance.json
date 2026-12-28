@@ -7,15 +7,15 @@
       "source_sha256": "612bf8de5d07f0f3e6d44e1d8f9dab463559eb879f87586b0e23b7bf67b66dfe"
     },
     "scripts/render_final.py": {
-      "adaptation": "namespace and standalone reference fixture location",
+      "adaptation": "namespace and standalone reference fixture location; direct standalone invocation imports the local reference package",
       "destination": "validation/python/scripts/render_final.py",
-      "sha256_normalized": "7c7d7bdf664960257ba236431d45006d289ac93f88db46e56e52a8ecebd892a0",
+      "sha256_normalized": "8e51f100a91d30b4e9aba359c1b57e89e1394d13ff76740bf48d862b801e71f5",
       "source_sha256": "7ec37057a1040091cab028504249a4e945edbf48560edf977b1f749a1591778d"
     },
     "tests/test_calibration_and_final.py": {
-      "adaptation": "namespace and standalone reference fixture location",
+      "adaptation": "namespace and standalone reference fixture location; subprocess regression exercises direct standalone entry point",
       "destination": "validation/python/tests/test_calibration_and_final.py",
-      "sha256_normalized": "2edafd61d796a58d99e157848f9575cd223a51b29c51da2642397a9ba21bb830",
+      "sha256_normalized": "c7e3bc690aa72085f328f90fe1a78e33ded61e4270dda9ebcbd45e00c6ad9892",
       "source_sha256": "709b95aa154f6a257bc9eb10994b7d4e48a40eb92edc072df3436ead0e01cadb"
     },
     "tests/test_gold_velocity_audit.py": {

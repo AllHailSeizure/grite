@@ -26,6 +26,12 @@ import sys
 import time
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+if __name__ == "__main__":
+    # Direct script invocation uses the scripts/ directory on sys.path,
+    # not its sibling reference package. Keep this optional tool standalone.
+    sys.path.insert(0, str(ROOT))
+
 import numpy as np
 from PIL import Image
 
@@ -39,8 +45,6 @@ from grite_reference.bl.geodesic.render import (
 )
 from grite_reference.bl.geodesic.render_identity import identity_matches, render_identity
 from grite_reference.bl.geodesic.settings import VALIDATION_ATOL, VALIDATION_RTOL
-
-ROOT = Path(__file__).resolve().parents[1]
 
 WIDTH = 1024
 HEIGHT = 1024

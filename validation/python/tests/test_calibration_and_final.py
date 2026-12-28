@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +24,30 @@ from grite_reference.bl.geodesic.configs import CONFIGS
 from grite_reference.bl.geodesic import render_identity
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_render_final_direct_script_reaches_calibration_guard(tmp_path):
+    # A fresh standalone validation checkout has no calibrated report yet.
+    # Run the documented entry point in a child interpreter ignoring PYTHONPATH;
+    # pytest's own import path must not hide a broken script invocation.
+    shutil.copytree(
+        ROOT / "grite_reference",
+        tmp_path / "grite_reference",
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyd", "*.so"),
+    )
+    (tmp_path / "scripts").mkdir()
+    shutil.copy2(ROOT / "scripts" / "render_final.py", tmp_path / "scripts")
+    result = subprocess.run(
+        [sys.executable, "-E", "scripts/render_final.py", "C3"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 1
+    assert "run python -m grite_reference.bl.geodesic first" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert not (tmp_path / "renders").exists()
 
 
 def _split_frame(differ: bool):
