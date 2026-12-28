@@ -143,6 +143,8 @@ void json_number(std::ostream& out, const std::optional<double>& x) {
 void header(std::ostream& out, std::string_view command) {
     out << "{\"schema_version\":1,\"engine\":\"GRITE\",\"engine_version\":";
     json_string(out, grite::version);
+    out << ",\"engine_revision\":";
+    json_string(out, grite::revision);
     out << ",\"command\":";
     json_string(out, command);
 }
@@ -366,7 +368,7 @@ int main(int argc, char** argv) {
     std::cout.imbue(std::locale::classic());
     std::cout << std::setprecision(std::numeric_limits<double>::max_digits10);
     if (argc == 2 && std::string_view(argv[1]) == "--version") {
-        std::cout << "GRITE " << grite::version << '\n';
+        std::cout << "GRITE " << grite::version << " (" << grite::revision << ")\n";
         return 0;
     }
     if (argc == 2 && std::string_view(argv[1]) == "--help") {

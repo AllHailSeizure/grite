@@ -41,6 +41,13 @@ add_library(simularity_core STATIC
 )
 add_library(GRITE::core ALIAS simularity_core)
 set_target_properties(simularity_core PROPERTIES EXPORT_NAME core)
+# Explicit source provenance: never infer from a parent checkout or a vendored tree.
+set(GRITE_SOURCE_REVISION "unknown" CACHE STRING "Full GRITE source Git revision, or unknown")
+string(LENGTH "${GRITE_SOURCE_REVISION}" _grite_revision_length)
+if(NOT GRITE_SOURCE_REVISION STREQUAL "unknown" AND
+   (NOT _grite_revision_length EQUAL 40 OR NOT GRITE_SOURCE_REVISION MATCHES "^[0-9a-f]+$"))
+    message(FATAL_ERROR "GRITE_SOURCE_REVISION must be unknown or a full lowercase 40-digit Git SHA")
+endif()
 configure_file(cmake/version.hpp.in generated/grite/version.hpp @ONLY)
 target_include_directories(simularity_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -115,7 +122,7 @@ if(GRITE_BUILD_CLI)
     target_link_libraries(grite_cli PRIVATE GRITE::core)
     if(GRITE_BUILD_TESTS)
         add_test(NAME grite_cli_tests COMMAND "${CMAKE_COMMAND}"
-            "-DGRITE_EXE=$<TARGET_FILE:grite_cli>" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_smoke.cmake")
+            "-DGRITE_EXE=$<TARGET_FILE:grite_cli>" "-DGRITE_EXPECTED_REVISION=${GRITE_SOURCE_REVISION}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_smoke.cmake")
     endif()
 endif()
 

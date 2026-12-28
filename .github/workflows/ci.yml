@@ -48,7 +48,9 @@ jobs:
       - name: Build native-only library and executable
         shell: bash
         run: |
-          cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release -DGRITE_BUILD_TESTS=ON -DGRITE_BUILD_CLI=ON -DGRITE_INSTALL=ON -DGRITE_BUILD_PYTHON_BINDINGS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Python=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_pybind11=TRUE
+          revision=$(git rev-parse HEAD)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release "-DGRITE_SOURCE_REVISION=$revision" -DGRITE_BUILD_TESTS=ON -DGRITE_BUILD_CLI=ON -DGRITE_INSTALL=ON -DGRITE_BUILD_PYTHON_BINDINGS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Python=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_pybind11=TRUE
           cmake --build build/native --config Release --parallel 2
           ctest --test-dir build/native -C Release --output-on-failure
           cmake --install build/native --config Release --prefix "$PWD/build/install"
@@ -62,7 +64,7 @@ jobs:
           ctest --test-dir build/consumer -C Release --output-on-failure
           exe="$PWD/build/relocated/bin/grite"
           if [ "$RUNNER_OS" = "Windows" ]; then exe="$exe.exe"; fi
-          cmake "-DGRITE_EXE=$exe" -P tests/cli_smoke.cmake
+          cmake "-DGRITE_EXE=$exe" "-DGRITE_EXPECTED_REVISION=$(git rev-parse HEAD)" -P tests/cli_smoke.cmake
       - name: Archive native install with build provenance (private CI artifact)
         shell: bash
         env:

@@ -46,7 +46,7 @@ int main() {
     }
 
     std::cout << std::setprecision(17) << "GRITE " << grite::version
-              << ": trace=" << ray.ray_class << ", g=" << ray.frequency
+              << " (" << grite::revision << ")" << ": trace=" << ray.ray_class << ", g=" << ray.frequency
               << ", inward=" << inward.ray_class
               << ", tau=" << tau << ", I_nu/nu^3=" << intensity << '\n';
 }
