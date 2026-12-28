@@ -65,7 +65,7 @@ jobs:
           exe="$PWD/build/relocated/bin/grite"
           if [ "$RUNNER_OS" = "Windows" ]; then exe="$exe.exe"; fi
           cmake "-DGRITE_EXE=$exe" "-DGRITE_EXPECTED_REVISION=$(git rev-parse HEAD)" -P tests/cli_smoke.cmake
-      - name: Archive native install with build provenance (private CI artifact)
+      - name: Archive native install with build provenance (CI artifact)
         shell: bash
         env:
           PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
