@@ -1,6 +1,6 @@
 # GRITE — General Relativistic Imaging and Transfer Engine
 
-GRITE is the General Relativistic Imaging and Transfer Engine. This is an independently buildable C++20 engine extracted from Simularity. The native library, CLI and installed consumer need no Simularity or Python. The optional Python adapter and reference verification suite are development/integration tooling, not native dependencies. This candidate is not yet a published release. No Python interpreter, pybind11, NumPy, SciPy, HDF5 or network connection is required by the C++ library. It uses C++20 and the platform thread library. The compiled thermal coefficient table is part of the C++ translation units, not a runtime download. The five frozen integer chunks live alongside the C++ implementation; the Python reference wheel receives copies at build/install, while a source checkout reads the same canonical native files. Their numerical checksum is unchanged.
+GRITE is the General Relativistic Imaging and Transfer Engine. This is an independently buildable C++20 engine extracted from Simularity. The native library, CLI and installed consumer need no Simularity or Python. The optional Python adapter and reference verification suite are development/integration tooling, not native dependencies. GRITE 0.1.0 is the initial standalone engine version. No Python interpreter, pybind11, NumPy, SciPy, HDF5 or network connection is required by the C++ library. It uses C++20 and the platform thread library. The compiled thermal coefficient table is part of the C++ translation units, not a runtime download. The five frozen integer chunks live alongside the C++ implementation; the Python reference wheel receives copies at build/install, while a source checkout reads the same canonical native files. Their numerical checksum is unchanged.
 
 ## Configure, test, install, consume
 
@@ -23,7 +23,7 @@ find_package(GRITE 0.1.0 EXACT CONFIG REQUIRED)
 target_link_libraries(my_application PRIVATE GRITE::core)
 ```
 
-Use the same compatible compiler, runtime, architecture and build configuration as the installed static archive. This is a pre-release source/API boundary, not an ABI stability promise. The compiled implementation and its existing public headers retain the `simularity` C++ namespace and include paths for compatibility; `<grite/version.hpp>` provides `grite::version` and `grite::revision`. Supply `-DGRITE_SOURCE_REVISION=<full lowercase Git SHA>` for a known source snapshot; otherwise it reports `unknown` rather than guessing from a surrounding repository. CI sets this explicitly to the actual checked-out build commit. The optional bridge exposes these values as `grite_version` and `grite_revision`. The exported target carries C++20, thread linkage and strict floating-point options needed by inline templates. Do not override those with fast-math.
+Use the same compatible compiler, runtime, architecture and build configuration as the installed static archive. This is an initial pre-1.0 source/API boundary, not an ABI stability promise. The compiled implementation and its existing public headers retain the `simularity` C++ namespace and include paths for compatibility; `<grite/version.hpp>` provides `grite::version` and `grite::revision`. Supply `-DGRITE_SOURCE_REVISION=<full lowercase Git SHA>` for a known source snapshot; otherwise it reports `unknown` rather than guessing from a surrounding repository. CI sets this explicitly to the actual checked-out build commit. The optional bridge exposes these values as `grite_version` and `grite_revision`. The exported target carries C++20, thread linkage and strict floating-point options needed by inline templates. Do not override those with fast-math.
 
 For embedding, a downstream can disable `GRITE_BUILD_TESTS`, `GRITE_BUILD_CLI` and `GRITE_INSTALL`. The optional Python bridge is built only with `-DGRITE_BUILD_PYTHON_BINDINGS=ON`, and links the same `GRITE::core` target. The caller decides where the extension is installed.
 
@@ -62,19 +62,37 @@ Exit 0 means the requested operation completed, exit 2 means invalid input/unsup
 
 The standalone consumer in `tests/installed_consumer/` deliberately includes only installed headers and links only the exported target. It independently checks an outward/inward Schwarzschild ray and the exact constant-coefficient slab solution.
 
-## Python/reference verification and Simularity migration
+## Package boundary
 
-Existing Python physics implementations and the mpmath reference suite remain temporarily in Simularity while active runtime callers are migrated. The extraction milestone moves the independent reference and engine-specific tests to optional GRITE validation tooling, **not** to the library build/runtime, and keeps Simularity's source ingestion, visualization and instrument comparisons in its own package.
+The optional Python verification suite includes the original independent
+high-precision oracle and NumPy/SciPy numerical reference implementations,
+their engine-level audit and parity tests, and frozen fixtures. These
+are development-only, not requirements for the native library or CLI.
+The optional native Python adapter is likewise not needed by C++ users.
 
-The current baseline has actual Python runtime paths; do not simply delete them:
+Simularity owns source ingestion, observation and instrument tooling,
+visualization, and application archives. It can embed the pinned native
+GRITE implementation without a separate user installation. Native
+accepted-step histories (geodesic and disk-hit paths) are finite sampled
+diagnostics; the compactified asymptotic tail is not a finite trajectory,
+and artificial disk-crossing nudges are explicitly indicated.
 
-- `ks/backend.py` and `ks/render.py` expose a Python default, and the explicit BL chart route still dispatches to Python even when native is requested. Catalogue and migrate or document retired solver-specific options without silently changing a chart or physical algorithm.
-- `sky/backend.py` and `transfer/backend.py` select Python if the native module is unavailable; `transfer/backend.py` also has GRMHD auto-selection. Once the native engine is bundled, missing/invalid native support must be explicit rather than silently invoking a removed implementation.
-- `ks/__init__.py`, camera/geodesic/model types, and application callers share geometry/chart/data classes. Distinguish thin binding/orchestration from duplicated numerical implementations before moving them.
-- `reference/`, `ks/native_validate.py`, `ks/validate.py` and `bl/geodesic/suite.py` contain engine verification. Preserve their independent calculations and fixture provenance under GRITE; the existing wheel smoke explicitly tests both engines until that intentional migration is complete.
+## Native release artifacts
 
-Do not change numerical algorithms, zero-charge/unsupported model checks, integration tolerances, reference fixtures or error behavior in this packaging step.
+The GitHub release packages contain the native CLI, static archive, headers,
+relocatable CMake package, MIT license and source/build provenance. They
+are built and tested independently on Linux x86-64, Windows x64 and the
+macOS runner architecture. Each zip has a SHA-256 sidecar. Use a compatible
+compiler/runtime for the static library; build from the tagged source for
+another architecture.
+
+Maintainers release by dispatching `Publish GRITE native release` on the
+default branch with the exact reviewed commit and CMake version. It requires
+the successful native/reference CI run on that exact master commit,
+verifies archive checksums and provenance, then stages and publishes the
+three native artifacts. A PR, development build, or CI merge-test revision
+is not a release artifact.
 
 ## Optional independent reference verification
 
-See [validation/python/README.md](validation/python/README.md) for the high-precision reference, its development-only dependencies and standalone R1–R5 invocation. More engine parity controls migrate as part of M14; there is no requirement to install Simularity to run GRITE.
+See [validation/python/README.md](validation/python/README.md) for the high-precision reference, its development-only dependencies and standalone R1–R5 invocation. The optional parity suite also covers geometry, trajectories, sky, thin-disc and transfer models, and the migrated independent physics audit. There is no requirement to install Simularity to run GRITE.
