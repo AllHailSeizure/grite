@@ -58,3 +58,22 @@ def test_invalid_direction_has_no_history(direction):
     assert recorded["result"]["failure"] == plain["failure"]
     assert len(recorded["affine"]) == 0
     assert recorded["states"].shape == (0, 8)
+
+
+def test_native_disc_history_preserves_hit_and_endpoint():
+    camera = CartesianObserver.from_bl(Event(1., 0., 40., math.radians(75), 0.), "static")
+    observer = native_observer(camera)
+    direction = [-math.cos(.129), -math.sin(.129), 0.]
+    native = native_module()
+    args = (observer, direction, 1., 0., 15.)
+    options = {"rtol": 1e-10, "atol": 1e-12}
+    plain = native.trace_disc_observer(*args, **options)
+    history = native.trace_disc_observer_history(*args, **options)
+    assert history["result"] == plain
+    assert plain["hit"] and plain["order"] == 1
+    assert not history["contains_artificial_nudge"]
+    t, y = history["affine"], history["states"]
+    assert t[0] == 0 and np.all(np.diff(t) > 0)
+    assert y.shape == (len(t), 8) and np.isfinite(y).all()
+    assert y[-1, 3] == pytest.approx(0., abs=1e-9)
+    assert np.linalg.norm(y[-1, 1:4]) == pytest.approx(plain["r"], abs=1e-8)
