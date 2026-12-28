@@ -82,5 +82,22 @@ class GateTest(unittest.TestCase):
         reconcile_real_job("owner/repo", 7, HEAD)
         rerun.assert_not_called()
 
+    @patch("codex_gate.subprocess.check_call")
+    @patch("codex_gate.api")
+    def test_fork_without_pr_association_reconciles_exact_source(self, api, rerun):
+        api.side_effect = [
+            {"state": "open", "base": {"ref": "master"},
+             "head": {"sha": HEAD, "repo": {"id": 123}, "ref": "fork-branch"}},
+            {"workflow_runs": [
+                {"head_sha": HEAD, "pull_requests": [], "head_repository": {"id": 456},
+                 "head_branch": "fork-branch", "id": 43, "status": "completed", "conclusion": "success"},
+                {"head_sha": HEAD, "pull_requests": [], "head_repository": {"id": 123},
+                 "head_branch": "fork-branch", "id": 42, "status": "completed", "conclusion": "success"},
+            ]},
+            [[review(status="running")]],
+        ]
+        reconcile_real_job("owner/repo", 7, HEAD)
+        rerun.assert_called_once_with(["gh", "run", "rerun", "42", "--repo", "owner/repo"])
+
 if __name__ == "__main__":
     unittest.main()

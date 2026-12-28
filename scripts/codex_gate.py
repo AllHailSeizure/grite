@@ -62,9 +62,20 @@ def reconcile_real_job(repo, number, head):
         if pr["state"] != "open" or pr["base"]["ref"] != "master" or pr["head"]["sha"] != head:
             return
         runs = api(workflow + f"?event=pull_request&head_sha={head}&per_page=100")
-        own = [r for r in runs["workflow_runs"]
-               if r["head_sha"] == head
-               and any(p["number"] == number for p in r["pull_requests"])]
+        def matches(run):
+            if run["head_sha"] != head:
+                return False
+            associated = run.get("pull_requests") or []
+            if associated:
+                return any(p["number"] == number for p in associated)
+            # Fork runs may omit pull_requests. Workflow only targets master,
+            # so exact source repository, branch and head identify this PR.
+            source = pr["head"]
+            return (source.get("repo") is not None
+                    and run.get("head_repository", {}).get("id") == source["repo"]["id"]
+                    and run.get("head_branch") == source["ref"])
+
+        own = [r for r in runs["workflow_runs"] if matches(r)]
         if not own:
             return
         run = max(own, key=lambda r: r["id"])
