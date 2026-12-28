@@ -28,3 +28,19 @@ implementations directly. The C++ default build never needs this adapter.
 See the CI workflow for the reproducible build invocation. The legacy
 renderer helpers here are test fixtures for the original physics
 implementation, not Simularity's observatory instrument pipeline.
+
+
+## Optional thin-disc, transfer and plasma verification
+
+The physical disc/transfer/analytic jet and GRMHD sampling reference
+implementations and their original numerical tests are in the same
+development namespace. The source provenance manifest identifies the
+original commit and all namespace/resource-path adaptations. The
+observatory-only jet archive export and CLI are deliberately not copied;
+the three-frequency physics test reads raw computed images and preserves
+the original physical assertions without exercising application file I/O.
+GRMHD file helpers are retained for synthetic verification fixtures, not
+as dependencies of the native engine. No externally downloaded snapshot
+is required for CI. The independent thermal harmonic-sum generator is
+under validation/tools; its output is the canonical native source table,
+not a second Python copy.
