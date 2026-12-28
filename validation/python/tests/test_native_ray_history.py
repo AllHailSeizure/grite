@@ -45,6 +45,13 @@ def test_invalid_direction_has_no_history(direction):
     camera = CartesianObserver.from_bl(Event(1., 0., 10.), "static")
     observer = native_observer(camera)
     native = native_module()
+    if not np.isfinite(direction).all():
+        # Both bindings reject nonfinite input during sequence conversion.
+        with pytest.raises(ValueError):
+            native.trace_observer(observer, direction)
+        with pytest.raises(ValueError):
+            native.trace_observer_history(observer, direction)
+        return
     plain = native.trace_observer(observer, direction)
     recorded = native.trace_observer_history(observer, direction)
     assert recorded["result"]["ray_class"] == plain["ray_class"] == "unresolved"
