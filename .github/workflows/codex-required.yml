@@ -41,7 +41,14 @@ jobs:
 
           # Load the trusted base-branch checker, not the proposed PR code.
           sys.path.insert(0, "scripts")
-          from codex_gate import api, cleared, documentation_waiver
+          from codex_gate import api, cleared
+          try:
+              from codex_gate import documentation_waiver
+          except ImportError:
+              # During rollout, the trusted base may still have the old checker.
+              # Never load proposed code or waive review on that base.
+              def documentation_waiver(*args, **kwargs):
+                  return False
 
           repo = os.environ["REPO"]
           number = int(os.environ["PR_NUMBER"])
