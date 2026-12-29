@@ -5,6 +5,11 @@ import json
 import os
 import re
 import subprocess
+
+try:
+    from review_policy import documentation_waiver
+except ModuleNotFoundError:
+    from scripts.review_policy import documentation_waiver
 import time
 
 BOT = "chatgpt-codex-connector[bot]"
@@ -83,7 +88,8 @@ def reconcile_real_job(repo, number, head):
             time.sleep(10)
             continue
         pages = api(f"repos/{repo}/issues/{number}/comments?per_page=100", "--paginate", "--slurp")
-        ok = cleared([c for page in pages for c in page], head)
+        comments = [c for page in pages for c in page]
+        ok = cleared(comments, head) or documentation_waiver(api, pr, comments, repo, number)
         if (run["conclusion"] == "success") != ok:
             # Rerunning the actual workflow resets the required check to pending.
             subprocess.check_call(["gh", "run", "rerun", str(run["id"]), "--repo", repo])
@@ -100,7 +106,9 @@ def main():
     head = pr["head"]["sha"]
     pages = api(f"repos/{repo}/issues/{number}/comments?per_page=100", "--paginate", "--slurp")
     comments = [c for page in pages for c in page]
-    ok = cleared(comments, head)
+    reviewed = cleared(comments, head)
+    waived = not reviewed and documentation_waiver(api, pr, comments, repo, number)
+    ok = reviewed or waived
     # Never give a green check to a different commit after a concurrent push.
     if api(f"repos/{repo}/pulls/{number}")["head"]["sha"] != head:
         return
@@ -110,15 +118,18 @@ def main():
         "-f", "name=" + CHECK_NAME,
         "-f", "status=completed",
         "-f", "conclusion=" + ("success" if ok else "action_required"),
-        "-f", "output[title]=" + ("Codex cleared the current head" if ok else "Current head needs a completed Codex review"),
-        "-f", "output[summary]=" + ("No findings or unresolved findings." if ok else "Comment @codex review and repeat after fixes; wait for the authenticated current-head summary."),
+        "-f", "output[title]=" + ("Documentation-only: review not required" if waived else
+                                  "Codex cleared the current head" if reviewed else "Current head needs a completed Codex review"),
+        "-f", "output[summary]=" + ("Small same-repository documentation diff; required CI and branch protection remain in force." if waived else
+                                    "Authenticated current-head review meets the existing gate." if reviewed else
+                                    "Comment @codex review and repeat after fixes; wait for the authenticated current-head summary."),
     ]
     if own:
         latest = max(own, key=lambda c: c["id"])
         api(f"repos/{repo}/check-runs/{latest['id']}", "--method", "PATCH", *payload)
     else:
         api(f"repos/{repo}/check-runs", "--method", "POST", "-f", "head_sha=" + head, *payload)
-    print(f"{CHECK_NAME}: {'clear' if ok else 'waiting for review'} ({head})")
+    print(f"{CHECK_NAME}: {'documentation exemption' if waived else 'clear' if reviewed else 'waiting for review'} ({head})")
     if os.environ.get("RECONCILE_REAL_JOB") == "true":
         reconcile_real_job(repo, number, head)
 
