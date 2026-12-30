@@ -1,0 +1,30 @@
+{
+  "method": "Historical public imtools default diagnostic; exact private comparison caller options unverified",
+  "imtools_revision": "50f2629a4f5e8f62db2ec4813a3e18bf3cc27328",
+  "ehtim_revision": "94a78c717ed53ac04e458cf76531d2393fef1f62",
+  "raw_sha256": "453daa73be42241dd2e26faa1a7e49e57b38dd0653c07386ca07f9957be2bcb9",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "astropy": "6.1.7",
+  "blur_fwhm_uas": 20.0,
+  "width_coeff": 2.0,
+  "x0": 82.38765063361893,
+  "y0": 77.62437014463652,
+  "diameter_uas": 16.334747700651388,
+  "width_uas": 22.176026535174525,
+  "rmin_uas": -14.008652684848832,
+  "rmax_uas": 30.343400385500217,
+  "centered_npix": 160,
+  "centered_fov_uas": 160.0,
+  "real": 0.2638623017870253,
+  "imag": -0.09755087585884163,
+  "magnitude": 0.2813174144719348,
+  "phase_deg": -20.289541047988735,
+  "published_ipole_IL": {
+    "magnitude": 0.28165,
+    "phase_deg": -20.307
+  },
+  "numpy_compat_shim": "restore pre-1.24 deprecated dtype aliases bool/int/float/complex/object/str",
+  "plotting_import_shim": "skip imtools package root plotting exports; import unchanged io/image/pmodes modules",
+  "match_claim": false
+}

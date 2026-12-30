@@ -111,7 +111,33 @@ and physical Stokes cone, and verified Ftot against summed Stokes I.
 The independent scalar-only flux was 0.504826 Jy. An explicitly declared
 zero-boundary Gaussian 20 microarcsecond calculation produces mean LP
 31.229605676722525%, which need not match a published blur convention.
-No beta2 without matched centering.
+The separately reconstructed public-author historical beta2 diagnostic
+uses unmodified [imtools](https://github.com/AFD-Illinois/imtools/tree/50f2629a4f5e8f62db2ec4813a3e18bf3cc27328)
+and [eht-imaging](https://github.com/achael/eht-imaging/tree/94a78c717ed53ac04e458cf76531d2393fef1f62)
+near the paper's publication, REx 160x160/160 microarcsecond profile,
+20 microarcsecond blur, width_coeff=2. Center (82.38765063361893,
+77.62437014463652) microarcseconds from the image edge, diameter
+16.334747700651388 microarcseconds, radial width 22.176026535174525,
+rmin=-14.008652684848832 (mask naturally starts at 0), rmax
+30.343400385500217 microarcseconds; 2885 pixels, I_ann .41484831979530323
+in the REx normalized image. No orientation or radius tuning.
+
+The actual historical public-author default result is
+beta2=0.2638623017870253-0.09755087585884163i,
+magnitude .2813174144719348 and phase -20.289541047988735 degrees.
+Published ipole-IL Table 3 .28165 and -20.307 degrees differ by .000332586
+(0.118%) in magnitude and .017459 degrees. The actual private comparison
+caller options/dependency versions are unavailable, so this near agreement
+is not a claim of exact replication. NumPy1.26.4, SciPy1.13.1 and Astropy6.1.7
+were used. The wrapper reinstates only missing deprecated NumPy dtype
+aliases and skips unrelated imtools package-root plotting exports; both
+pinned physics/source checkouts were unmodified. Source script
+`validation/polarized_benchmark/historical_beta2.py` and raw result
+`sane-ipole-historical-beta2.json` preserve this independent diagnostic.
+The frozen executed original script hash was
+bd6e7f6031d7be2eea47776d483d8a21bf7b8b451397159adde6f9cf279c081e;
+the repository wrapper only parameterizes paths, verifies source and raw
+HDF5 identity, and preserves the same REx/pmodes calls.
 The published ipole-IL Table 3 metrics were 0.47976 Jy, net LP 1.5232%,
 CP +0.64637%, blurred mean LP 31.264%, and EVPA -78.241 degrees
 (https://arxiv.org/html/2303.12004, Table 3). The newly computed exact
