@@ -141,13 +141,28 @@ ModeIntegrals modes(double depth) {
 }
 double dot3(const Vec3& a,const Vec3& b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
 Vec3 cross3(const Vec3& a,const Vec3& b){return {a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]};}
+// Difference of products with a compensated rounding residual. Form the
+// cross using the original (power-of-two scaled) axis before dividing by
+// its norm: independently rounded normalized components can turn exactly
+// parallel large vectors into a spurious rotation.
+double difference_products(double a,double b,double c,double d) {
+    const double cd=c*d;
+    return std::fma(a,b,-cd)+std::fma(-c,d,cd);
+}
+Vec3 faraday_cross(const ModalStokesStep& m,const Vec3& p) {
+    const auto& a=m.faraday_scaled_axis;
+    const double n=m.faraday_scaled_norm;
+    return {difference_products(a[1],p[2],a[2],p[1])/n,
+            difference_products(a[2],p[0],a[0],p[2])/n,
+            difference_products(a[0],p[1],a[1],p[0])/n};
+}
 Vec4 modal_action(const ModalStokesStep& m,const Vec4& incident,bool emit) {
     const Vec3 p{incident[1],incident[2],incident[3]};
     if(m.pure_faraday) {
         // Rodrigues increment, avoiding subtraction/reconstruction of
         // large parallel/perpendicular projections. The small cosine
         // change is retained independently even when cos(angle)==1.
-        const auto cross=cross3(m.axis,p),double_cross=cross3(m.axis,cross);
+        const auto cross=faraday_cross(m,p),double_cross=faraday_cross(m,cross);
         Vec4 result{m.transmission_plus*incident[0]+(emit?m.source_plus:0.),0.,0.,0.};
         for(int i=0;i<3;++i)
             result[i+1]=std::fma(m.perp_delta,double_cross[i],
@@ -252,6 +267,11 @@ StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,do
     else m.axis={1.,0.,0.};
     const double tau=checked_product(c.alpha[0],path);
     const double angle=checked_product(f,path);
+    if(m.pure_faraday) {
+        int exponent{};
+        m.faraday_scaled_norm=std::frexp(f,&exponent);
+        for(int i=0;i<3;++i)m.faraday_scaled_axis[i]=std::ldexp(c.rho[i],-exponent);
+    }
     if(std::abs(angle)>1e8) throw std::runtime_error("Faraday phase exceeds verified numerical domain");
     // Form the weak eigenvalue before multiplication; subtracting large
     // rounded optical depths destroys a nearly transparent mode.
@@ -287,7 +307,7 @@ StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,do
     if(m.pure_faraday) {
         const double hs=std::sin(angle/2);
         m.perp_delta=decay*(2*hs*hs);
-        const auto cross=cross3(m.axis,j),double_cross=cross3(m.axis,cross);
+        const auto cross=faraday_cross(m,j),double_cross=faraday_cross(m,cross);
         const double decrement=integrated_cosine_decrement(tau,angle,plus.source_path,integrated.real(),decay);
         for(int i=0;i<3;++i)
             m.source_perp[i]=checked_product(std::fma(decrement,double_cross[i],

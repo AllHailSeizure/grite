@@ -23,6 +23,8 @@ enum class PolarizedDomain {
 struct ModalStokesStep {
     Vec3 axis{};
     bool pure_faraday{};
+    Vec3 faraday_scaled_axis{}; // exact power-of-two scaling before cross products
+    double faraday_scaled_norm{};
     bool half_modes{}; // true for well-separated attenuation modes
     double transmission_plus{}, transmission_minus{}; // avg/diff when !half_modes
     double source_plus{}, source_minus{}; // intensity and parallel source directly when !half_modes

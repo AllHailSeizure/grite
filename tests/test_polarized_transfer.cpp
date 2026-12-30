@@ -37,6 +37,14 @@ int main() {
     // corrections to U are O(1e-19), far below its own binary64 ulp.
     close_vec(integrate_polarized_slab(oblique_rotation,1.,{2e20,1e20,1,0}),
               {2e20,1e20,1,-4},2e-14,"tiny oblique Faraday incident");
+    const PolarizedCoefficients aligned{{},{},{1,6,0}};
+    // Q/U is exactly parallel to the original rho in binary64. It
+    // must not generate a spurious V from separately rounded unit axes.
+    close_vec(integrate_polarized_slab(aligned,1.,{1e23,1e20,6e20,1}),
+              {1e23,1e20,6e20,std::cos(std::sqrt(37.))},2e-14,"aligned oblique Faraday incident");
+    const PolarizedCoefficients aligned_source{{1e23,1e20,6e20,1},{},{1,6,0}};
+    close_vec(integrate_polarized_slab(aligned_source,1.),
+              {1e23,1e20,6e20,std::sin(std::sqrt(37.))/std::sqrt(37.)},2e-14,"aligned oblique Faraday source");
     const PolarizedCoefficients oblique_source{{2e20,1e20,1,0},{},{3e-20,4e-20,0}};
     close_vec(integrate_polarized_slab(oblique_source,1.),{2e20,1e20,1,-2},2e-14,
               "tiny oblique Faraday source");
