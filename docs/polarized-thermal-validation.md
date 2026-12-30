@@ -38,9 +38,42 @@ At sampled admitted temperatures/harmonics and signed pitches the
 rotativity signs agree; full fit errors are recorded per probe in the
 raw fixture. Among the sampled admitted states the measured maximum published-fit fractional errors are 4.5243% in Q conversion and 2.1663% in V rotation. The physical fit is not certified by a post-hoc tolerance. Independent Windows and Linux replays of the numerical reference agree within 3.29e-14 relative across all 17 cases.
 An additional pinned upstream Symphony direct susceptibility calculation
+(a869c6bc2ee31ce5e211f8d201523c6c8f0c87c9,
+https://github.com/AFD-Illinois/symphony/tree/a869c6bc2ee31ce5e211f8d201523c6c8f0c87c9)
 agreed for four conversion probes to <4.4e-4 relative and one signed
 rotation probe to 7.12e-4 relative; three slower rotation integrations
 timed out. No results are invented for them.
+
+Direct integration used unmodified Symphony susceptibility source, GCC
+-std=gnu99 -O3 -fPIC -shared -fcommon, all C files excluding demo.c,
+GSL development headers and libgsl.so.28/libgslcblas.so.0. Shared library
+SHA256 a31c7b71b68591f630cfce3838070fb0b122453ee77bff5d0582eaf5421c2aa7.
+The call was rho_nu(nu,30.,1.,acos(c),0,pol,10.,2.5,1.,1000.,1e10,3.5,10.,&error)
+with pol=16 (Q), 18 (V), upstream nu_c=83977516.26735479 Hz. One thread
+each, a 100-second subprocess timeout, the tested susceptibility source
+itself documents harmonic limits 1–1000.
+
+| nu/nu_c | cos pitch | term | Direct Symphony cm^-1 | wall s |
+|---:|---:|---|---:|---:|
+| 100 | +0.5 | Q | 2.4104999216743855e-17 | 18.666 |
+| 100 | -0.5 | Q | 2.4104999216706397e-17 | 19.638 |
+| 200 | +0.5 | Q | 2.2569904460759554e-19 | 25.426 |
+| 500 | +0.8 | Q | -1.4928903091958318e-18 | 42.096 |
+| 100 | -0.5 | V | -1.0429785367160287e-16 | 91.368 |
+
+All five returned error=null; remaining V probes r=100,200 with c=+0.5,
+and r=500 with c=+0.8 exited 124 after 100 seconds. The direct function
+uses rho_nu_suscept, not rho_nu_fit.
+
+Actual installed GRITE Windows native CI artifact for 2785857 (source
+merge-test revision 0bbdbe625162ec6127c2c7f6e78398740400eb92, archive
+SHA256 36b68e57e99ae0ae1a6d457adfb18c6ce1da4945068f3da37059dba71bf77f4a)
+was tested at all 17 independent states through polarized-coefficients:
+9 returned results with maximum measured direct Q/V errors 4.524221% /
+2.166283%, and 8 rejected as intended. The known sign-error state returned
+exit 2 and no image. The previous 4x4 RIAF analytic image maintained
+bit-identical Stokes with the stricter guard; that particular image does
+not encounter the excluded low-X region.
 
 Issue #28 remains open for a validated error budget/full domain and
 replacement of the problematic fit. Cold/high-harmonic material is not
