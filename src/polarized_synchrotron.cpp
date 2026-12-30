@@ -50,7 +50,8 @@ PolarizedCoefficients polarized_thermal_fit(double nu,double ne,double theta,dou
        !std::isfinite(plasma_freq)||nu/plasma_freq<100.){
         std::ostringstream message;
         message<<std::setprecision(17)<<"unsupported polarized thermal fit domain: theta_e="<<theta
-               <<", nu/nu_c="<<ratio<<", cos_pitch="<<cosine<<", nu/nu_p="<<nu/plasma_freq;
+               <<", nu/nu_c="<<ratio<<", cos_pitch="<<cosine<<", nu/nu_p="<<nu/plasma_freq
+               <<", nu_hz="<<nu<<", n_e_cm3="<<ne<<", B_gauss="<<b;
         throw std::invalid_argument(message.str());
     }
     const double X=4.5*ratio/(sine*theta*theta);
@@ -62,7 +63,8 @@ PolarizedCoefficients polarized_thermal_fit(double nu,double ne,double theta,dou
     if(!std::isfinite(X)||X<20.) {
         std::ostringstream message;
         message<<std::setprecision(17)<<"unsupported polarized thermal Faraday conversion region: X="<<X
-               <<", theta_e="<<theta<<", nu/nu_c="<<ratio<<", cos_pitch="<<cosine;
+               <<", theta_e="<<theta<<", nu/nu_c="<<ratio<<", cos_pitch="<<cosine
+               <<", nu_hz="<<nu<<", n_e_cm3="<<ne<<", B_gauss="<<b;
         throw std::invalid_argument(message.str());
     }
     // Strict scalar guard stays in force. There is no legacy fit fallback.
