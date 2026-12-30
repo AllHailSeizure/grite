@@ -30,3 +30,7 @@ Optional validation compares with SciPy's independently implemented matrix
 exponential and closed-form scalar, dichroism and Faraday solutions. No
 claim of full polarized ray imaging or astrophysical coefficients follows
 from the slab verification.
+
+## Polarization screen transport
+
+The two screen vectors are transported alongside the null Hamiltonian ray in Cartesian Kerr-Schild coordinates using the Levi-Civita connection. The observer-to-source traversal reverses the affine derivative, not the physical photon momentum. The e1 axis is the observer's projected azimuthal axis and e2 completes a right-handed screen with the photon propagation direction. A fluid-frame gauge transform adds only a multiple of the null momentum. It changes neither the physical polarization nor the screen orientation. No intermediate renormalization or hidden rotation is performed; excessive Gram or momentum orthogonality drift is an explicit failure. This is finite affine transport, not a claim of an asymptotic polarization tail.
