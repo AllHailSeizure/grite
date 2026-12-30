@@ -437,6 +437,19 @@ CartesianObserver observer_args(Arguments& args, const Geometry& g) {
     return CartesianObserver::from_bl(g.M,g.a,r,th*std::numbers::pi/180.,ph*std::numbers::pi/180.,g.charge,model);
 }
 
+void require_finite_matrix(const Mat4& matrix) {
+    for (const auto& row : matrix) for (double value : row)
+        if (!std::isfinite(value)) throw std::runtime_error("nonfinite metric or frame");
+}
+
+void check_camera(const CartesianObserver& camera) {
+    require_finite_matrix(camera.frame);
+    for (double value : {camera.event.T,camera.event.x,camera.event.y,camera.event.z,camera.r})
+        if (!std::isfinite(value)) throw std::runtime_error("nonfinite observer event");
+    for (double value : camera.u)
+        if (!std::isfinite(value)) throw std::runtime_error("nonfinite observer velocity");
+}
+
 void camera_json(std::ostream& out, const CartesianObserver& camera) {
     out << "{\"mass\":" << camera.geometry.M << ",\"a\":" << camera.geometry.a << ",\"charge\":" << camera.geometry.charge
         << ",\"r\":" << camera.r << ",\"observer\":";
@@ -452,16 +465,19 @@ int geometry_command(Arguments& args,std::ostream& out) {
     const double x=args.number("--x"), y=args.number("--y"), z=args.number("--z");
     args.finish();
     const auto cov=metric(g,x,y,z), con=inverse_metric(g,x,y,z);
+    require_finite_matrix(cov); require_finite_matrix(con);
+    const double radius=kerr_radius(x,y,z,g.a);
+    if (!std::isfinite(radius)) throw std::runtime_error("nonfinite KS radius");
     header(out,"geometry");
     out << ",\"input\":{\"mass\":" << g.M << ",\"a\":" << g.a << ",\"charge\":" << g.charge
         << ",\"x\":" << x << ",\"y\":" << y << ",\"z\":" << z << "},\"radius\":";
-    json_number(out,kerr_radius(x,y,z,g.a)); out << ",\"metric\":"; json_matrix(out,cov);
+    json_number(out,radius); out << ",\"metric\":"; json_matrix(out,cov);
     out << ",\"inverse_metric\":"; json_matrix(out,con); out << "}\n"; return 0;
 }
 
 int observer_command(Arguments& args,std::ostream& out) {
     const auto g=geometry_args(args);
-    const auto camera=observer_args(args,g); args.finish();
+    const auto camera=observer_args(args,g); args.finish(); check_camera(camera);
     header(out,"observer"); out << ",\"observer\":"; camera_json(out,camera); out << "}\n"; return 0;
 }
 
@@ -488,7 +504,7 @@ Vec3 read_direction(Arguments& args,const CartesianObserver& camera) {
 int disc_command(Arguments& args,std::ostream& out) {
     const auto g=geometry_args(args);
     positive(g.M,"mass");
-    const auto camera=observer_args(args,g);
+    const auto camera=observer_args(args,g); check_camera(camera);
     const auto direction=read_direction(args,camera);
     const ThinDisc disc(g.M,g.a/g.M,args.number("--r-out"),g.charge);
     DiscTraceOptions opt; trace_options(args,opt); args.finish();
@@ -507,9 +523,10 @@ int disc_command(Arguments& args,std::ostream& out) {
 }
 
 int batch_command(Arguments& args,std::ostream& out) {
-    const auto g=geometry_args(args); const auto camera=observer_args(args,g);
+    const auto g=geometry_args(args); const auto camera=observer_args(args,g); check_camera(camera);
     BatchTraceOptions opt; trace_options(args,opt.trace); opt.workers=args.integer("--workers",1);
     positive(opt.workers,"workers");
+    if(opt.workers>256)throw std::invalid_argument("workers limit 256");
     std::ifstream file(args.text("--directions")); file.imbue(std::locale::classic());
     args.finish(); if (!file) throw std::invalid_argument("cannot open direction file");
     std::vector<Vec3> directions; std::string line;
@@ -561,6 +578,8 @@ ImageRequest image_request(Arguments& args, const Geometry& g, double r_g_cm, do
     req.opt.r_g_cm=r_g_cm; req.opt.nu_obs_hz=args.number("--nu-hz"); req.opt.r_obs=req.radius;
     req.opt.r_stop=r_stop; req.opt.r_emit=r_emit; req.opt.r_escape=req.radius;
     req.opt.lam_max=args.number("--lam-max",std::max(req.opt.lam_max,4*req.radius));
+    if (!std::isfinite(4*req.radius) || req.opt.lam_max < 4*req.radius)
+        throw std::invalid_argument("image lam-max must be at least four times camera radius");
     req.opt.rtol=args.number("--rtol",req.opt.rtol); req.opt.atol=args.number("--atol",req.opt.atol);
     req.opt.tau_cut=args.number("--tau-cut",req.opt.tau_cut); req.opt.n_sub=args.integer("--n-sub",req.opt.n_sub);
     positive(r_g_cm,"r-g-cm"); positive(req.opt.nu_obs_hz,"nu-hz"); positive(req.opt.lam_max,"lam-max");
