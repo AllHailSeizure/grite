@@ -1,7 +1,7 @@
 """Compare frozen Prather et al. 2023 thin-disk reference without fitting.
 
 Inputs: two native GRITE JSON images and one independent pinned ipole HDF5.
-Requires optional NumPy/h5py. This reports per-Stokes residuals; it does
+Requires optional NumPy/SciPy/h5py. This reports per-Stokes residuals; it does
 not turn the resulting discrepancies into a post-hoc pass threshold.
 """
 import argparse
@@ -12,6 +12,7 @@ from pathlib import Path
 
 import h5py
 import numpy as np
+from scipy.ndimage import gaussian_filter
 
 IPOLE = "7f7a482cf91125aeeeb9c431485bba680e8941d7"
 N = 80
@@ -88,7 +89,7 @@ def ipole(path):
         image=raw.transpose(1,0,2)[::-1,:,:]
         validate_image(image)
         np.testing.assert_allclose(image[:,:,0].sum(),f["Ftot"][()],rtol=1e-10)
-        return image,scale
+        return image,scale,float(h["camera/fovx_dsource"][()])
 
 
 def metrics(image):
@@ -113,8 +114,14 @@ def compare(coarse_path,fine_path,reference_path):
             fine["input"]["atol"]>coarse["input"]["atol"] or
             coarse["stop"]!=fine["stop"]):
         raise ValueError("unmatched native convergence runs")
-    ref, ref_scale=ipole(reference_path)
+    ref, ref_scale, ref_fov=ipole(reference_path)
     own_norm=np.linalg.norm(ref,axis=(0,1))
+    native_fov=np.sqrt(scale*1e-23)*N*180/np.pi*3600*1e6
+    def beam(image,fov_uas):
+        sigma=20/(2*np.sqrt(2*np.log(2)))/(fov_uas/N)
+        blurred=np.stack([gaussian_filter(image[:,:,i],sigma,mode="constant",cval=0)
+                          for i in range(4)],axis=2)
+        return {"fov_uas":float(fov_uas),"sigma_px":float(sigma),**metrics(blurred)}
     delta=np.linalg.norm(B-ref,axis=(0,1))
     return {
         "controls":CONTROLS, "source": "Prather et al. 2023 thin disk",
@@ -128,7 +135,9 @@ def compare(coarse_path,fine_path,reference_path):
         "coarse_to_fine_L2_over_I":normalized_l2(A,B),
         "fine_to_ipole_L2_over_I":normalized_l2(B,ref),
         "fine_to_ipole_L2_over_own_Stokes":[float(d/n) if n else None for d,n in zip(delta,own_norm)],
-        "limits":"Static GRITE vs normal-observer ipole camera; independent CGS constants; no arbitrary rescaling, orientation fit, beam blur, observation or SANE agreement claimed.",
+        "fine_to_ipole_NMSE_eq19_ipole_denominator":[float((d/n)**2) if n else None for d,n in zip(delta,own_norm)],
+        "gaussian_20uas_zero_boundary":{"native":beam(B,native_fov),"ipole":beam(ref,ref_fov)},
+        "limits":"Static GRITE vs normal-observer ipole camera; independent CGS constants; no arbitrary rescaling or orientation fit. Raw metrics separate from explicitly zero-boundary Gaussian. No observation or SANE agreement claimed.",
     }
 
 

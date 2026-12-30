@@ -61,7 +61,6 @@ Table 24 limb-darkening and linear polarization data, with hardening factor
 equatorial hit within the stable annulus; subsequent vacuum transport preserves
 Stokes V=0. The accretion-rate fraction is explicitly relative to L_Edd/c^2,
 not an assumed efficiency. The library/CLI returns incident intensities without
-instrument or distance normalization. No benchmark match is claimed until the
-full published configuration and orientation are compared.
+instrument or distance normalization. The frozen 80x80 configuration and sky orientation have been independently compared with pinned ipole; see [the benchmark report](polarized-thin-disc-benchmark.md). The native SANE benchmark is still open.
 
     grite polarized-thin-disc --size 8

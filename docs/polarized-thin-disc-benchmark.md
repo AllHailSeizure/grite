@@ -21,8 +21,19 @@ physical Stokes cones, V exactly zero. Step 50 -> 25 and tolerances
 | Flux Jy | 6841680.74694 | 6876988.10779 |
 | Net linear polarization % | 2.3277802 | 2.3192576 |
 | Net EVPA deg (N=0) | 88.0189006 | 87.9548602 |
-| Intensity-weighted mean LP % | 2.5035852 | 2.4999535 |
+| Raw intensity-weighted mean LP % | 2.5035852 | 2.4999535 |
 | Net circular polarization % | 0 | 0 |
+
+The paper's Eq. 19 NMSE with ipole explicitly as denominator is
+I=4.14622e-5, Q=8.28980e-5, U=8.31339e-4; V undefined (zero reference norm).
+For the Eq. 14 resolution-sensitive mean LP, an explicit 20 microarcsecond
+FWHM Gaussian (zero boundary, each code's declared angular pixel size)
+gives 2.33113% for GRITE versus 2.32521% for pinned ipole. The published
+ipole-IL Table 2 value is 2.3707%; we do not assert identical blur boundary
+implementation or source revision in that historical table. Published
+Table 2 flux range 6.6949e6–6.8699e6 Jy and net LP range 2.3224–2.3527%
+contain the native results; comparator reads exact pinned modern reference
+independently rather than treating the rounded paper table as pixel truth.
 
 Flux differs by -0.5134%, not a claimed observational fit. Image L2 residual
 norm relative to the ipole I norm is I=.00643911, Q=.00017758,
@@ -100,7 +111,14 @@ and physical Stokes cone, and verified Ftot against summed Stokes I.
 The independent scalar-only flux was 0.504826 Jy. An explicitly declared
 zero-boundary Gaussian 20 microarcsecond calculation produces mean LP
 31.229605676722525%, which need not match a published blur convention.
-No beta2 without matched centering. Raw result and exact hash recorded
+No beta2 without matched centering.
+The published ipole-IL Table 3 metrics were 0.47976 Jy, net LP 1.5232%,
+CP +0.64637%, blurred mean LP 31.264%, and EVPA -78.241 degrees
+(https://arxiv.org/html/2303.12004, Table 3). The newly computed exact
+reference's respective differences are about +0.0497% relative flux,
+-0.0389 percentage points LP, +0.0217 pp CP, -0.0344 pp blurred mean LP,
+and -0.1548 degrees EVPA. These reference-vs-publication differences are
+not measurements of GRITE. Raw result and exact hash recorded
 in `validation/polarized_benchmark/sane-ipole-reference-160.json`.
 
 GRITE's currently admitted polarized coefficient domain still rejects

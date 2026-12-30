@@ -123,5 +123,43 @@
     0.028832947716515504,
     null
   ],
-  "limits": "Static GRITE vs normal-observer ipole camera; independent CGS constants; no arbitrary rescaling, orientation fit, beam blur, observation or SANE agreement claimed."
+  "fine_to_ipole_NMSE_eq19_ipole_denominator": [
+    4.146215330462317e-05,
+    8.289803550738388e-05,
+    0.0008313388740233167,
+    null
+  ],
+  "gaussian_20uas_zero_boundary": {
+    "native": {
+      "fov_uas": 78.96741760421001,
+      "sigma_px": 8.604275799367043,
+      "flux_Jy": 6616963.851529684,
+      "net_linear_pct": 2.28431435563341,
+      "net_evpa_deg": 87.92413852888981,
+      "net_circular_pct": 0.0,
+      "mean_linear_pct": 2.331133483869269,
+      "summed_Jy": [
+        6616963.851529684,
+        -150755.6064416652,
+        10943.096849006066,
+        0.0
+      ]
+    },
+    "ipole": {
+      "fov_uas": 78.98734532094649,
+      "sigma_px": 8.602105026692566,
+      "flux_Jy": 6650747.5883626705,
+      "net_linear_pct": 2.275637652441709,
+      "net_evpa_deg": 87.85778819663823,
+      "net_circular_pct": 0.0,
+      "mean_linear_pct": 2.3252079934299763,
+      "summed_Jy": [
+        6650747.5883626705,
+        -150923.9743570331,
+        11306.76941751555,
+        0.0
+      ]
+    }
+  },
+  "limits": "Static GRITE vs normal-observer ipole camera; independent CGS constants; no arbitrary rescaling or orientation fit. Raw metrics separate from explicitly zero-boundary Gaussian. No observation or SANE agreement claimed."
 }

@@ -38,7 +38,7 @@ jobs:
           mkdir -p build/thin-disc-comparison
           git rev-parse HEAD > build/thin-disc-comparison/grite-revision.txt
           test "$(git -C build/ipole rev-parse HEAD)" = 7f7a482cf91125aeeeb9c431485bba680e8941d7
-          python -m pip install numpy h5py
+          python -m pip install numpy scipy h5py
           sudo apt-get update -q
           sudo apt-get install -y libhdf5-dev libgsl-dev
           make -C build/ipole MODEL=thin_disk CFLAGS_CUSTOM=-fcommon -j4
