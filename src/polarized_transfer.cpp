@@ -162,7 +162,7 @@ Vec3 perpendicular(const ModalStokesStep& m,const Vec3& p) {
     for(double& value:pp)value=-value;
     return pp;
 }
-std::pair<double,double> half_amplitudes(const ModalStokesStep& m,const Vec4& s,
+std::pair<double,double> half_amplitudes(const Vec4& s,
                                         double par,const Vec3& perp) {
     const double norm=std::hypot(s[1],s[2],s[3]);
     if(norm==0.)return {0.5*s[0],0.5*s[0]};
@@ -206,7 +206,7 @@ Vec4 modal_action(const ModalStokesStep& m,const Vec4& incident,bool emit) {
     // The two raw-axis cross products preserve exact parallel cancellation
     // instead of leaving a false perturbation in a more transparent mode.
     const auto perp=perpendicular(m,p);
-    const auto [incident_plus,incident_minus]=half_amplitudes(m,incident,par,perp);
+    const auto [incident_plus,incident_minus]=half_amplitudes(incident,par,perp);
     const double plus=m.transmission_plus*incident_plus+(emit?m.source_plus:0.);
     const double minus=m.transmission_minus*incident_minus+(emit?m.source_minus:0.);
     const double intensity=plus+minus,parallel=plus-minus;
@@ -299,7 +299,7 @@ StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,do
     const double jpar=dot3(j,m.axis);
     if(m.half_modes) {
         m.transmission_plus=plus.transmission;m.transmission_minus=minus.transmission;
-        const auto [source_plus,source_minus]=half_amplitudes(m,c.j,jpar,perpendicular(m,j));
+        const auto [source_plus,source_minus]=half_amplitudes(c.j,jpar,perpendicular(m,j));
         m.source_plus=checked_product(checked_product(source_plus,path),plus.source_path);
         m.source_minus=checked_product(checked_product(source_minus,path),minus.source_path);
     } else {
