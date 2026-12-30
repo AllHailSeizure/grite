@@ -11,6 +11,8 @@
 #include <simularity/trace.hpp>
 #include <simularity/transfer.hpp>
 #include <simularity/polarized_transfer.hpp>
+#include <simularity/polarized_synchrotron.hpp>
+#include <simularity/polarized_imaging.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -42,6 +44,7 @@ Usage:
   grite disc [trace options] --r-out R
   grite trace-batch: whitespace-separated local dx dy dz, one ray per line.
   grite trace-history: finite accepted Kerr-Schild states only.
+  grite polarized-riaf|polarized-grmhd [corresponding scalar input options; --max-step instead of --tau-cut]
   grite riaf|jet --size N --r-g-cm LENGTH --nu-hz F --camera-radius-m R --fov-m F [--a A --theta-deg T --workers W]
   grite grmhd --snapshot FILE --size N --nu-hz F --camera-radius-m R --fov-m F [--theta-deg T --workers W]
   Image options: --phi-deg --rtol --atol --tau-cut --n-sub --lam-max --horizon-gap
@@ -59,6 +62,7 @@ Usage:
                     [--observer static|zamo|infall|prograde|retrograde]
                     [--pointing outward|inward OR --dx X --dy Y --dz Z]
                     [--rtol R --atol A --lam-max L --nfev-max N]
+  grite polarized-coefficients --nu-hz F --n-e N --theta-e T --b-gauss B --cos-pitch C
   grite polarized-slab --j-i J --alpha-i A --path-cm L [--j-q --j-u --j-v --alpha-q --alpha-u --alpha-v --rho-q --rho-u --rho-v --incident-i --incident-q --incident-u --incident-v --domain passive|formal-benchmark]
   grite slab --j-nu J --alpha-nu A --nu-hz F --path-cm L [--tau-cut T --steps N]
   grite gold --test 1..5 --size N [--camera-radius-m R --fov-m F --workers W]
@@ -288,6 +292,24 @@ int trace_command(Arguments& args, std::ostream& out, bool history = false) {
     }
     return success ? 0 : 3;
 }
+
+int polarized_coefficients_command(Arguments& args,std::ostream& out){
+    const double nu=args.number("--nu-hz"),ne=args.number("--n-e"),
+        theta=args.number("--theta-e"),b=args.number("--b-gauss"),cosine=args.number("--cos-pitch");
+    args.finish();
+    const auto c=polarized_thermal_fit(nu,ne,theta,b,cosine);
+    const auto array=[&out](const auto& values){
+        out << '[';
+        for(size_t i=0;i<values.size();++i){if(i)out<<',';json_number(out,values[i]);}
+        out<<']';
+    };
+    header(out,"polarized-coefficients");
+    out<<",\"input\":{\"nu_hz\":"<<nu<<",\"n_e_cm_inv3\":"<<ne<<",\"theta_e\":"<<theta
+       <<",\"b_gauss\":"<<b<<",\"cos_pitch\":"<<cosine<<"},\"model\":\"published_fit_provisional\",\"j_nu_cgs\":";
+    array(c.j);out<<",\"alpha_cm_inv\":";array(c.alpha);out<<",\"rho_cm_inv\":";array(c.rho);out<<"}\n";
+    return 0;
+}
+
 
 int polarized_slab_command(Arguments& args, std::ostream& out) {
     PolarizedCoefficients c;
@@ -609,10 +631,11 @@ int batch_command(Arguments& args,std::ostream& out) {
 struct ImageRequest {
     int size, workers;
     double radius, fov, theta_deg, phi_deg;
+    double polarized_max_step=.25;
     TransferOptions opt;
 };
 
-ImageRequest image_request(Arguments& args, const Geometry& g, double r_g_cm, double r_stop, double r_emit) {
+ImageRequest image_request(Arguments& args, const Geometry& g, double r_g_cm, double r_stop, double r_emit, bool polarized=false) {
     ImageRequest req{};
     req.size=args.integer("--size"); req.workers=args.integer("--workers",1);
     req.radius=args.number("--camera-radius-m"); req.fov=args.number("--fov-m");
@@ -626,8 +649,10 @@ ImageRequest image_request(Arguments& args, const Geometry& g, double r_g_cm, do
     req.opt.lam_max=args.number("--lam-max",std::max(req.opt.lam_max,4*req.radius));
     if (!std::isfinite(4*req.radius) || req.opt.lam_max < 4*req.radius)
         throw std::invalid_argument("image lam-max must be at least four times camera radius");
-    req.opt.rtol=args.number("--rtol",req.opt.rtol); req.opt.atol=args.number("--atol",req.opt.atol);
-    req.opt.tau_cut=args.number("--tau-cut",req.opt.tau_cut); req.opt.n_sub=args.integer("--n-sub",req.opt.n_sub);
+    req.opt.rtol=args.number("--rtol",polarized ? 1e-10 : req.opt.rtol); req.opt.atol=args.number("--atol",polarized ? 1e-12 : req.opt.atol);
+    if(polarized){req.polarized_max_step=args.number("--max-step",req.polarized_max_step);positive(req.polarized_max_step,"max-step");}
+    else req.opt.tau_cut=args.number("--tau-cut",req.opt.tau_cut);
+    req.opt.n_sub=args.integer("--n-sub",req.opt.n_sub);
     positive(r_g_cm,"r-g-cm"); positive(req.opt.nu_obs_hz,"nu-hz"); positive(req.opt.lam_max,"lam-max");
     positive(req.opt.rtol,"rtol"); positive(req.opt.atol,"atol"); positive(req.opt.tau_cut,"tau-cut"); positive(req.opt.n_sub,"n-sub");
     args.finish(); return req;
@@ -667,7 +692,45 @@ int render_image(std::string_view command,const Geometry& g,const TransferMedium
     out << "]}\n"; return 0;
 }
 
-int analytic_image_command(Arguments& args,std::ostream& out,bool jet) {
+int render_polarized_image(std::string_view command,const Geometry& g,const TransferMedium& medium,
+    const ImageRequest& req,const std::string& model_json,std::ostream& out) {
+    const auto camera=CartesianObserver::from_bl(g.M,g.a,req.radius,req.theta_deg*std::numbers::pi/180.,
+        req.phi_deg*std::numbers::pi/180.,g.charge,"static");
+    PolarizedImageOptions opt;opt.r_g_cm=req.opt.r_g_cm;opt.nu_obs_hz=req.opt.nu_obs_hz;
+    opt.r_stop=req.opt.r_stop;opt.r_escape=req.radius+1e-6*req.radius;opt.r_emit=req.opt.r_emit;
+    if(const auto* grmhd=dynamic_cast<const GrmhdMedium*>(&medium))
+        if(grmhd->plasma.grid.r_in>opt.r_stop)opt.r_emit_inner=grmhd->plasma.grid.r_in;
+    opt.lam_max=req.opt.lam_max;opt.rtol=req.opt.rtol;opt.atol=req.opt.atol;opt.n_sub=req.opt.n_sub;opt.max_step=req.polarized_max_step;
+    const double step=req.fov/req.size,half=req.fov*.5;
+    positive(step/req.radius,"pinhole spacing");
+    std::vector<std::pair<double,double>> pixels;
+    pixels.reserve(static_cast<std::size_t>(req.size)*req.size);
+    for(int row=0;row<req.size;++row)for(int col=0;col<req.size;++col)
+        pixels.emplace_back((-half+(col+.5)*step)/req.radius,(half-(row+.5)*step)/req.radius);
+    const auto result=integrate_polarized_camera_batch(camera,pixels,thermal_polarized_sampler(g,medium),opt,req.workers);
+    header(out,command);
+    out<<",\"input\":{\"mass_geom\":1,\"a_geom\":"<<g.a<<",\"charge_geom\":0,\"camera_radius_m\":"<<req.radius
+       <<",\"theta_deg\":"<<req.theta_deg<<",\"phi_deg\":"<<req.phi_deg<<",\"fov_m\":"<<req.fov
+       <<",\"workers\":"<<req.workers<<",\"size\":"<<req.size<<",\"r_g_cm\":"<<opt.r_g_cm<<",\"nu_obs_hz\":"<<opt.nu_obs_hz
+       <<",\"r_stop\":"<<opt.r_stop<<",\"r_escape\":"<<opt.r_escape<<",\"r_emit\":"<<*opt.r_emit<<",\"r_emit_inner\":";
+    if(opt.r_emit_inner)out<<*opt.r_emit_inner;else out<<"null";
+    out<<",\"lam_max\":"<<opt.lam_max<<",\"max_step\":"<<opt.max_step<<",\"rtol\":"<<opt.rtol<<",\"atol\":"<<opt.atol
+       <<",\"n_sub\":"<<opt.n_sub<<",\"model\":"<<model_json<<"},\"shape\":["<<req.size<<','<<req.size
+       <<"],\"pixel_order\":\"row-major; beta decreasing, alpha increasing\",\"stokes_order\":[\"I\",\"Q\",\"U\",\"V\"],"
+       <<"\"basis\":\"projected observer azimuthal e1; right-handed with future photon direction\","
+       <<"\"coefficient_model\":\"published_fit_provisional\",\"intensity_unit\":\"erg s^-1 cm^-2 Hz^-1 sr^-1\",\"stokes_nu_cgs\":[";
+    for(size_t i=0;i<result.size();++i){if(i)out<<',';json_array(out,result[i].stokes_nu_cgs);}
+    out<<"],\"optical_depth_I\":[";
+    for(size_t i=0;i<result.size();++i){if(i)out<<',';out<<result[i].optical_depth_I;}
+    out<<"],\"stop\":[";
+    for(size_t i=0;i<result.size();++i){if(i)out<<',';json_string(out,result[i].stop);}
+    out<<"],\"transfer_steps\":[";
+    for(size_t i=0;i<result.size();++i){if(i)out<<',';out<<result[i].transfer_steps;}
+    out<<"]}\n";return 0;
+}
+
+
+int analytic_image_command(Arguments& args,std::ostream& out,bool jet,bool polarized=false) {
     Geometry g(1.,args.number("--a",0.),0.);
     const double rg=args.number("--r-g-cm");
     std::ostringstream model; model.imbue(std::locale::classic()); model << std::setprecision(std::numeric_limits<double>::max_digits10) << '{';
@@ -703,13 +766,14 @@ int analytic_image_command(Arguments& args,std::ostream& out,bool jet) {
     model << ",\"b_norm\":"; json_string(model,p.b_norm);
     model << ",\"b0\":"<<p.b0<<",\"b_index\":"<<p.b_index<<",\"plasma_beta\":"<<p.plasma_beta
         <<",\"ion_temperature_ratio\":"<<p.ion_temperature_ratio<<",\"helical_pitch\":"<<p.helical_pitch<<",\"horizon_gap\":"<<p.horizon_gap<<'}';
-    const auto req=image_request(args,g,rg,p.r_stop(),p.r_max);
+    const auto req=image_request(args,g,rg,p.r_stop(),p.r_max,polarized);
+    if(polarized)return render_polarized_image("polarized-riaf",g,RiafMedium(p),req,model.str(),out);
     return render_image("riaf",g,RiafMedium(p),req,model.str(),out);
 }
 
 // Versioned, dependency-free, whitespace-separated decimal snapshot format.
 // Coordinates are native code coordinates; primitive order is rho,u,U1,U2,U3,B1,B2,B3.
-int snapshot_command(Arguments& args,std::ostream& out) {
+int snapshot_command(Arguments& args,std::ostream& out,bool polarized=false) {
     const auto path=args.text("--snapshot");
     std::ifstream direct;
     std::unique_ptr<grite_run::VerifiedAsset> asset;
@@ -751,7 +815,7 @@ int snapshot_command(Arguments& args,std::ostream& out) {
         sigma=args.number("--sigma-cut",kDefaultSigmaCut),ge=args.number("--gamma-electron",kGammaElectron),gp=args.number("--gamma-proton",kGammaProton);
     GrmhdMedium medium(GrmhdPlasma(coords,std::move(grid),g,mass,munit,rh,rl,sigma,ge,std::nullopt,gp));
     const double gap=args.number("--horizon-gap",kRiafHorizonGapM); positive(gap,"horizon-gap");
-    const auto req=image_request(args,g,medium.plasma.units.r_g_cm,g.outer_horizon()+gap,medium.plasma.grid.r_out);
+    const auto req=image_request(args,g,medium.plasma.units.r_g_cm,g.outer_horizon()+gap,medium.plasma.grid.r_out,polarized);
     const auto& gr=medium.plasma.grid;
     std::ostringstream model; model.imbue(std::locale::classic());model<<std::setprecision(std::numeric_limits<double>::max_digits10);
     model<<"{\"snapshot\":";json_string(model,path);model<<",\"format\":\"GRITE-SNAPSHOT-1\",\"coordinate_system\":";json_string(model,system);
@@ -759,6 +823,7 @@ int snapshot_command(Arguments& args,std::ostream& out) {
         <<",\"poly_alpha\":"<<polyalpha<<",\"mks_smooth\":"<<smooth<<",\"shape\":["<<gr.n1<<','<<gr.n2<<','<<gr.n3<<",8],\"startx\":";json_array(model,gr.startx);
     model<<",\"dx\":";json_array(model,gr.dx);model<<",\"r_in\":"<<gr.r_in<<",\"r_out\":"<<gr.r_out<<",\"gamma\":"<<gr.gamma
         <<",\"r_high\":"<<rh<<",\"r_low\":"<<rl<<",\"sigma_cut\":"<<sigma<<",\"gamma_electron\":"<<ge<<",\"gamma_proton\":"<<gp<<'}';
+    if(polarized)return render_polarized_image("polarized-grmhd",g,medium,req,model.str(),out);
     return render_image("grmhd",g,medium,req,model.str(),out);
 }
 
@@ -781,7 +846,7 @@ int main(int argc, char** argv) {
     }
     std::string_view cmd = argv[1];
     if (argc == 3 && std::string_view(argv[2]) == "--help" &&
-        (cmd == "run" || cmd == "trace" || cmd == "polarized-slab" || cmd == "slab" || cmd == "gold" || cmd == "geometry" || cmd == "observer" || cmd == "trace-history" || cmd == "trace-batch" || cmd == "disc" || cmd == "riaf" || cmd == "jet" || cmd == "grmhd")) {
+        (cmd == "run" || cmd == "trace" || cmd == "polarized-coefficients" || cmd == "polarized-slab" || cmd == "slab" || cmd == "gold" || cmd == "geometry" || cmd == "observer" || cmd == "trace-history" || cmd == "trace-batch" || cmd == "disc" || cmd == "riaf" || cmd == "jet" || cmd == "grmhd" || cmd == "polarized-riaf" || cmd == "polarized-grmhd")) {
         std::cout << help;
         return 0;
     }
@@ -795,6 +860,7 @@ int main(int argc, char** argv) {
         }
         Arguments args = run ? Arguments(run->arguments) : Arguments(argc, argv);
         if (cmd == "trace") return trace_command(args, std::cout);
+        if (cmd == "polarized-coefficients") return polarized_coefficients_command(args,std::cout);
         if (cmd == "polarized-slab") return polarized_slab_command(args, std::cout);
         if (cmd == "slab") return slab_command(args, std::cout);
         if (cmd == "gold") return gold_command(args, std::cout);
@@ -804,6 +870,8 @@ int main(int argc, char** argv) {
         if (cmd == "trace-batch") return batch_command(args, std::cout);
         if (cmd == "disc") return disc_command(args, std::cout);
         if (cmd == "riaf" || cmd == "jet") return analytic_image_command(args, std::cout,cmd=="jet");
+        if (cmd == "polarized-riaf") return analytic_image_command(args,std::cout,false,true);
+        if (cmd == "polarized-grmhd") return snapshot_command(args,std::cout,true);
         if (cmd == "grmhd") return snapshot_command(args,std::cout);
         throw std::invalid_argument("unknown command");
     } catch (const std::invalid_argument& exc) {
