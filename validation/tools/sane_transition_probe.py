@@ -73,7 +73,7 @@ def run(source, report):
             ray["meshes"].append(row)
             print(name,cap,"mid",total,"transitions",len(transitions),"gauss",totals, flush=True)
         out["rays"].append(ray)
-        Path(report).write_text(json.dumps(out,indent=2,allow_nan=False))
+        Path(report).write_text(json.dumps(out,indent=2,allow_nan=False), encoding="utf-8", newline="\n")
 
 
 if __name__=="__main__":
