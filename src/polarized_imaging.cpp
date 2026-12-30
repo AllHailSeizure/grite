@@ -58,10 +58,14 @@ PolarizedRayResult integrate_polarized_ray(const Geometry& g,const PolarizedRayS
     for(const auto& root:solution.roots)
         if(root.name=="emit_outer"||root.name=="emit_inner")boundary_times.push_back(root.t);
     std::sort(boundary_times.begin(),boundary_times.end());
-    const double dlam_scale=affine_step_cgs(1.,o.r_g_cm,g.M>0?g.M:1.,o.nu_obs_hz);
-    if(!std::isfinite(dlam_scale)||dlam_scale<=0.)
+    const double length_scale=length_unit_cm(o.r_g_cm,g.M>0?g.M:1.);
+    if(!std::isfinite(length_scale)||length_scale<=0.)
         throw std::runtime_error("invalid polarized affine physical scale");
-    Vec4 invariant{};
+    // Store the invariant Stokes vector multiplied by the fixed observer
+    // frequency cubed, i.e. observer-specific intensity. This is the same
+    // covariant transport, but avoids needless underflow from separately
+    // dividing by and later multiplying by huge frequency powers.
+    Vec4 observed{};
     PolarizedRayResult result;
     result.stop=solution.event;
     for(std::size_t index=solution.interpolants.size();index>0;--index){
@@ -84,22 +88,33 @@ PolarizedRayResult integrate_polarized_ray(const Geometry& g,const PolarizedRayS
                 auto sample=sampler(state,o.nu_obs_hz);
                 const double nu=sample.nu_em_hz;
                 if(!std::isfinite(nu)||nu<=0.)throw std::runtime_error("invalid polarized plasma frequency");
-                // I/nu^3, j/nu^2 and nu*(alpha,rho) invariant transport scalings.
+                // In the local comoving path ds=nu_em*d(lambda_CGS),
+                // alpha and rho keep their original physical units. An
+                // observer-specific source j_obs=(nu_obs/nu_em)^3*j_em
+                // evolves the fixed-frequency-scaled invariant Stokes.
+                const double redshift=o.nu_obs_hz/nu;
+                if(!std::isfinite(redshift)||redshift<=0.)
+                    throw std::runtime_error("invalid polarized redshift scale");
                 auto c=sample.coefficients;
-                for(int i=0;i<4;++i){c.j[i]/=nu;c.j[i]/=nu;c.alpha[i]*=nu;}
-                for(double& v:c.rho)v*=nu;
-                const double dl=(b-a)*dlam_scale;
-                invariant=integrate_polarized_slab(c,dl,invariant);
+                for(int i=0;i<4;++i){
+                    const double original=c.j[i];
+                    c.j[i]*=redshift;c.j[i]*=redshift;c.j[i]*=redshift;
+                    if(!std::isfinite(c.j[i])||(original!=0.&&c.j[i]==0.))
+                        throw std::runtime_error("polarized observer source exceeds numerical range");
+                }
+                const double dl=(b-a)*length_scale/redshift;
+                if(!std::isfinite(dl)||dl<=0.)
+                    throw std::runtime_error("polarized comoving path exceeds numerical range");
+                observed=integrate_polarized_slab(c,dl,observed);
                 result.optical_depth_I+=c.alpha[0]*dl;
                 ++result.transfer_steps;
                 if(!std::isfinite(result.optical_depth_I))throw std::runtime_error("nonfinite polarized optical depth");
             }
         }
     }
-    for(int i=0;i<4;++i){
-        result.stokes_nu_cgs[i]=invariant[i]*o.nu_obs_hz*o.nu_obs_hz*o.nu_obs_hz;
-        if(!std::isfinite(result.stokes_nu_cgs[i]))throw std::runtime_error("nonfinite Stokes image");
-    }
+    result.stokes_nu_cgs=observed;
+    for(double value:observed)
+        if(!std::isfinite(value))throw std::runtime_error("nonfinite Stokes image");
     return result;
 }
 

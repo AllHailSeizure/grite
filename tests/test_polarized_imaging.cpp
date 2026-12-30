@@ -33,6 +33,25 @@ int main(){
     const auto scalar_result=integrate_polarized_ray(cam.geometry,state,scalar,o);
     cmp(scalar_result.stokes_nu_cgs,{4*(-std::expm1(-1.)),0,0,0},1e-9);
     if(std::abs(scalar_result.optical_depth_I-1.)>1e-9)throw std::runtime_error("scalar opacity mismatch");
+    // At equal observed/emitted frequency, arbitrary frequency units
+    // cannot erase a representable faint intensity via nu^-2/nu^3.
+    o.nu_obs_hz=1e12;
+    const PolarizedSampler faint=[](const PolarizedRayState&,double nu){
+        return PolarizedSample{nu,{{1e-300,0,0,0},{},{}}};
+    };
+    const auto faint_result=integrate_polarized_ray(cam.geometry,state,faint,o);
+    if(std::abs(faint_result.stokes_nu_cgs[0]/1e-300-2)>1e-9)
+        throw std::runtime_error("representable faint observer intensity lost in frequency scaling");
+    // Redshift g=nu_obs/nu_em=1/2: two comoving cm per geometric cm,
+    // source scaled by g^3 and scalar alpha unchanged.
+    const PolarizedSampler shifted=[](const PolarizedRayState&,double nu){
+        return PolarizedSample{nu*2.,{{2,0,0,0},{.5,0,0,0},{}}};
+    };
+    const auto shifted_result=integrate_polarized_ray(cam.geometry,state,shifted,o);
+    cmp(shifted_result.stokes_nu_cgs,{.5*(-std::expm1(-2.)),0,0,0},1e-9);
+    if(std::abs(shifted_result.optical_depth_I-2.)>1e-9)
+        throw std::runtime_error("redshifted comoving opacity mismatch");
+    o.nu_obs_hz=1.;
     const std::vector<std::pair<double,double>> pixels{{0,0},{.05,0},{.05,.05},{0,.05}};
     const auto one=integrate_polarized_camera_batch(cam,pixels,scalar,o,1);
     const auto two=integrate_polarized_camera_batch(cam,pixels,scalar,o,2);
