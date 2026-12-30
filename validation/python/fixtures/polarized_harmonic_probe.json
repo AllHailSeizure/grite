@@ -1,0 +1,60 @@
+{
+  "source": "Independent discrete harmonic sum derived from Marszewski et al. (2021) eqs 3,8,14 and appendix A, with the IEEE/IAU V sign consistent with authors' pinned Symphony integrands.c at a869c6bc2ee31ce5e211f8d201523c6c8f0c87c9. Numerical values from 192 Gauss-Legendre nodes per harmonic, gamma cutoff 35*theta+1; printed eight significant decimal digits. Positive-cosine V sign corrected by documented authors' code, not fitted to image. This is a small emissivity probe, not a validated continuous domain.",
+  "cases": [
+    {
+      "theta": 3,
+      "ratio": 100,
+      "cosine": 0.5,
+      "J": [
+        0.38047753,
+        -0.27139202,
+        0.03523375
+      ],
+      "max_relative_quadrature_change": 9.42e-10
+    },
+    {
+      "theta": 5,
+      "ratio": 100,
+      "cosine": 0.5,
+      "J": [
+        0.52969703,
+        -0.35175198,
+        0.04099463
+      ],
+      "max_relative_quadrature_change": 5.39e-8
+    },
+    {
+      "theta": 10,
+      "ratio": 100,
+      "cosine": 0.5,
+      "J": [
+        0.55933535,
+        -0.33799508,
+        0.03396614
+      ],
+      "max_relative_quadrature_change": 0.00000405
+    },
+    {
+      "theta": 5,
+      "ratio": 100,
+      "cosine": 0.8,
+      "J": [
+        0.34076077,
+        -0.23006948,
+        0.05375576
+      ],
+      "max_relative_quadrature_change": 6.99e-11
+    },
+    {
+      "theta": 10,
+      "ratio": 200,
+      "cosine": 0.5,
+      "J": [
+        0.5694754,
+        -0.36065344,
+        0.0276469
+      ],
+      "max_relative_quadrature_change": 0.0002063
+    }
+  ]
+}

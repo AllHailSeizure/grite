@@ -39,3 +39,15 @@ def test_publication(theta,ratio,cosine):
 def test_unsupported():
     with pytest.raises(ValueError): native.polarized_thermal_fit(2.3e11,1e5,.005,30.,.5)
     with pytest.raises(ValueError): native.polarized_thermal_fit(2.3e11,1e5,10.,30.,1.)
+
+def test_independent_harmonic_probe():
+    import json
+    from pathlib import Path
+    fixture=json.loads((Path(__file__).resolve().parents[1]/"fixtures"/"polarized_harmonic_probe.json").read_text())
+    for case in fixture["cases"]:
+        B=10; ne=1e4
+        nc=E*B/(2*np.pi*ME*C);nu=nc*case["ratio"]
+        j,_,_=native.polarized_thermal_fit(nu,ne,case["theta"],B,case["cosine"])
+        actual=np.asarray(j)[[0,1,3]]/(ne*E**2*nc/C)
+        np.testing.assert_allclose(actual,case["J"],rtol=.15,atol=0.)
+        assert case["max_relative_quadrature_change"]<.001
