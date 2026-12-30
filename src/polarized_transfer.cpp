@@ -156,20 +156,21 @@ Vec4 modal_action(const ModalStokesStep& m,const Vec4& incident,bool emit) {
         return result;
     }
     const double par=dot3(p,m.axis);
-    // Half-modes avoid overflowing I +/- P at a finite incident intensity.
-    double intensity,parallel;
-    if(m.half_modes) {
-        const double plus=m.transmission_plus*(0.5*incident[0]+0.5*par)+(emit?m.source_plus:0.);
-        const double minus=m.transmission_minus*(0.5*incident[0]-0.5*par)+(emit?m.source_minus:0.);
-        intensity=plus+minus;
-        parallel=plus-minus;
-    } else {
-        // For nearly equal transmissions, evaluate symmetric/antisymmetric
-        // coefficients directly. Do not recover weak polarization by
-        // subtracting large half-modes. Pure Faraday has exactly zero diff.
-        intensity=std::fma(m.transmission_minus,par,m.transmission_plus*incident[0])+(emit?m.source_plus:0.);
-        parallel=std::fma(m.transmission_minus,incident[0],m.transmission_plus*par)+(emit?m.source_minus:0.);
+    if(!m.half_modes) {
+        // Weak dichroism has a small boost along its axis. Evaluate that
+        // boost as an increment to the independently attenuated vector,
+        // rather than projecting and reconstructing large components.
+        Vec4 result{std::fma(m.transmission_minus,par,m.transmission_plus*incident[0])+
+                    (emit?m.source_plus:0.),0.,0.,0.};
+        const double increment=std::fma(m.perp_delta,par,m.transmission_minus*incident[0]);
+        for(int i=0;i<3;++i)
+            result[i+1]=std::fma(increment,m.axis[i],m.perp_cos*p[i])+(emit?m.source_perp[i]:0.);
+        return result;
     }
+    // Half-modes avoid overflowing I +/- P at a finite incident intensity.
+    const double plus=m.transmission_plus*(0.5*incident[0]+0.5*par)+(emit?m.source_plus:0.);
+    const double minus=m.transmission_minus*(0.5*incident[0]-0.5*par)+(emit?m.source_minus:0.);
+    const double intensity=plus+minus,parallel=plus-minus;
     Vec3 perp{};
     for(int i=0;i<3;++i)perp[i]=p[i]-par*m.axis[i];
     const auto rotated=cross3(m.axis,perp);
@@ -221,6 +222,24 @@ double integrated_cosine_decrement(double tau,double angle,double scalar_integra
     for(int i=0;i<8;++i)sum+=w[i]*(sample((1-x[i])/2)+sample((1+x[i])/2));
     return sum;
 }
+// Half-mode source average minus the scalar source integral, i.e.
+// integral exp(-tau*t)*(cosh(delta*t)-1)dt. Use a stable hyperbolic
+// increment for weak dichroism, instead of subtracting two averages.
+double integrated_cosh_increment(double tau,double delta,double scalar_integral,double decay) {
+    if(delta==0.)return 0.;
+    if(std::abs(tau)>5.) {
+        const double r=delta/tau,scaled_decay=decay/tau,sh=std::sinh(delta/2);
+        return (r*r*scalar_integral-scaled_decay*2*sh*sh-r*scaled_decay*std::sinh(delta))/(1-r*r);
+    }
+    constexpr std::array<double,8> x{.09501250983763744,.2816035507792589,.4580167776572274,.6178762444026438,
+        .755404408355003,.8656312023878318,.9445750230732326,.9894009349916499};
+    constexpr std::array<double,8> w{.1894506104550685,.1826034150449236,.1691565193950025,.1495959888165767,
+        .1246289712555339,.09515851168249278,.06225352393864789,.02715245941175409};
+    const auto sample=[&](double t){const double sh=std::sinh(delta*t/2);return std::exp(-tau*t)*sh*sh;};
+    double sum=0.;
+    for(int i=0;i<8;++i)sum+=w[i]*(sample((1-x[i])/2)+sample((1+x[i])/2));
+    return sum;
+}
 StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,double f) {
     ModalStokesStep m;
     const double delta=checked_product(d,path);
@@ -267,12 +286,21 @@ StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,do
     }
     if(m.pure_faraday) {
         const double hs=std::sin(angle/2);
-        m.perp_delta=decay*2*hs*hs;
+        m.perp_delta=decay*(2*hs*hs);
         const auto cross=cross3(m.axis,j),double_cross=cross3(m.axis,cross);
         const double decrement=integrated_cosine_decrement(tau,angle,plus.source_path,integrated.real(),decay);
         for(int i=0;i<3;++i)
             m.source_perp[i]=checked_product(std::fma(decrement,double_cross[i],
                    std::fma(integrated.imag(),cross[i],plus.source_path*j[i])),path);
+    } else if(!m.half_modes) {
+        const auto scalar=modes(tau);
+        const double sh=std::sinh(delta/2);
+        m.perp_delta=decay*(2*sh*sh);
+        const double diff=thin_source_difference(tau,delta,plus_depth,minus);
+        const double inc=integrated_cosh_increment(tau,delta,scalar.source_path,decay);
+        const double source_inc=std::fma(inc,jpar,diff*c.j[0]);
+        for(int i=0;i<3;++i)
+            m.source_perp[i]=checked_product(std::fma(source_inc,m.axis[i],scalar.source_path*j[i]),path);
     } else {
         Vec3 jp{};for(int i=0;i<3;++i)jp[i]=j[i]-jpar*m.axis[i];
         const auto cross=cross3(m.axis,jp);

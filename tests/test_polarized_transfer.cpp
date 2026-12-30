@@ -54,6 +54,18 @@ int main() {
     // Exact high-precision derivative of (1-exp(-tau))/tau at tau=10.
     close(integrate_polarized_slab(high_tau_weak_dichroism,1.)[1],
           (11*std::exp(-10.)-1)/100.,2e-16,"thick I weak dichroic source");
+    const PolarizedCoefficients oblique_dichroism{{},{1e-19,3e-20,4e-20,0},{}};
+    // First-order weak dichroism: U=1-alpha_U*I=-7; the discarded
+    // higher terms are <1e-17 in this independently representable U.
+    close_vec(integrate_polarized_slab(oblique_dichroism,1.,{2e20,1e20,1,0}),
+              {2e20,1e20,-7,0},2e-14,"thin oblique dichroic incident");
+    const PolarizedCoefficients oblique_dichroic_source{{2e20,1e20,1,0},{1e-19,3e-20,4e-20,0},{}};
+    close_vec(integrate_polarized_slab(oblique_dichroic_source,1.),
+              {2e20,1e20,-3,0},2e-14,"thin oblique dichroic source");
+    const PolarizedCoefficients oblique_thick_dichroic_source{{2e20,1e20,1,0},{10,3e-20,4e-20,0},{}};
+    close(integrate_polarized_slab(oblique_thick_dichroic_source,1.)[2],
+              -std::expm1(-10.)/10-8*(1-11*std::exp(-10.))/100,2e-14,
+              "weak oblique thick dichroic source");
     const PolarizedCoefficients dichroism{{},{1,1,0,0},{}};
     const double transmitted=1e20*std::exp(-40.);
     close_vec(integrate_polarized_slab(dichroism,20.,{1e20,1e20,0,0}),
