@@ -47,3 +47,8 @@ def test_independent_mixed():
 def test_reject_unphysical():
     with pytest.raises(ValueError):
         native.integrate_polarized_slab([2,1,0,0],[1,1.2,0,0],[0,0,0],1,[0]*4,False)
+
+
+def test_noncommuting_domain_rejects():
+    with pytest.raises(RuntimeError):
+        native.integrate_polarized_slab([1,0,0,0],[1,1,0,0],[0,0,1],20,[0]*4,False)

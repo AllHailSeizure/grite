@@ -179,6 +179,15 @@ StokesStep polarized_step(const PolarizedCoefficients& c, double path,
     validate(c, path, domain);
     const double d=std::hypot(c.alpha[1],c.alpha[2],c.alpha[3]);
     const double f=std::hypot(c.rho[0],c.rho[1],c.rho[2]);
+    if(path==0. || (d==0. && f==0.)) {
+        const auto scalar=modes(checked_product(c.alpha[0],path));
+        StokesStep result;
+        for(int i=0;i<4;++i) {
+            result.attenuation[i][i]=scalar.transmission;
+            result.emission[i]=checked_product(checked_product(c.j[i],path),scalar.source_path);
+        }
+        return result;
+    }
     if (d==0. || f==0.) return commuting_step(c,path,d,f);
     // Noncommuting propagation retains the dense exponential path. Bound
     // attenuation conditioning and squaring error instead of accepting
