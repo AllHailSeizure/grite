@@ -105,10 +105,36 @@ PolarizedDiscRay polarized_thin_disc_ray(const CartesianObserver& camera,const V
         const double r=kerr_radius_of(g,HamiltonianState::from_array(y));
         return r>=disc.r_isco()&&r<=disc.r_out;
     };
-    const auto solution=integrate_polarization_segment(g,seed,0.,dop,true,
-        {crossing,radius_event(g,o.r_stop,-1.,"capture"),radius_event(g,o.r_escape,1.,"escape")});
+    const std::vector<EventSpec> events{crossing,radius_event(g,o.r_stop,-1.,"capture"),radius_event(g,o.r_escape,1.,"escape")};
+    const auto solution=integrate_polarization_segment(g,seed,0.,dop,true,events);
+    if(!solution.success&&solution.failure=="polarization screen drift"&&
+       (solution.event=="capture"||solution.event=="escape")) {
+        // In vacuum a ray that never intersects the emitting annulus carries
+        // exactly zero Stokes, irrespective of its screen. Reclassify this
+        // dark ray independently with an eight-dimensional Hamiltonian solve,
+        // never treating a failed/unknown or emitting ray as a black pixel.
+        const auto rhs=[g](double,const double* y,double* f){
+            const auto h=hamiltonian_rhs(g,y[1],y[2],y[3],y[4],y[5],y[6],y[7]);
+            f[0]=-h.dT;f[1]=-h.dx;f[2]=-h.dy;f[3]=-h.dz;
+            f[4]=-h.dp_T;f[5]=-h.dp_x;f[6]=-h.dp_y;f[7]=-h.dp_z;
+        };
+        const auto values=seed.ray.as_array();
+        const auto ray=integrate_dop853(rhs,0.,{values.begin(),values.end()},dop,events);
+        auto null_valid=[&](const std::vector<double>& y){
+            if(y.size()!=8)return false;
+            const auto h=HamiltonianState::from_array(y.data());
+            const Vec4 p{h.p_T,h.p_x,h.p_y,h.p_z};
+            const auto k=matvec(inverse_metric(g,h.x,h.y,h.z),p);
+            const double scale=std::max({std::abs(p[0]),std::abs(p[1]),std::abs(p[2]),std::abs(p[3])});
+            const double error=std::abs(dot4(p,k)/scale/scale);
+            return std::isfinite(error)&&error<=1e-7;
+        };
+        if(ray.success&&ray.event==solution.event&&null_valid(ray.y)&&
+           std::all_of(ray.y_history.begin(),ray.y_history.end(),null_valid))
+            return {{},ray.event,std::nullopt};
+    }
     if(!solution.success||solution.event.empty())
-        throw std::runtime_error("unresolved polarized thin-disc ray: "+solution.failure);
+        throw std::runtime_error("unresolved polarized thin-disc ray ("+solution.event+"): "+solution.failure);
     PolarizedDiscRay result;result.stop=solution.event;
     if(solution.event!="disc")return result;
     const auto state=PolarizedRayState::from_array(solution.y.data());
