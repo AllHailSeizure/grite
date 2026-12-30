@@ -8,7 +8,7 @@ No third-party code is vendored. HDF5 outputs stay in CI artifacts.
 - Thin disk: 80 squared, a*=0.99, 10 solar masses, 0.05 pc, 1 keV,
   0.1 L_Edd/c^2, observer inclination 75 degrees, 40 M FOV and camera
   radius 10^4 M. Pinned ipole example.par uses Mdot=.01 and the source
-  code's 10% efficiency definition, equivalent to the paper's convention.
+  code's 10% efficiency definition, equivalent to the paper's convention. The pinned source has duplicate tentative global rmax_geo definitions; modern GCC requires its supported CFLAGS_CUSTOM=-fcommon option for the thin-disk model (no physics source patch). The build log records the complete flags.
 - SANE: original Harvard Dataverse DOI 10.7910/DVN/XZECPF file 12137142,
   302010648 bytes, SHA256 c2d1dfdc8c92320ec77d22953f55c2b5d71b685496f5199c73a1280f20a0d537.
   Actual MKS 288x128x128, spin .9375, timestamp 4501.677840911209 M.
