@@ -69,6 +69,41 @@ void require_finite_vector(const Vec4& v) {
     for (double x : v) if (!std::isfinite(x))
         throw std::invalid_argument("Stokes vector and coefficients must be finite");
 }
+// Compute a_I-|a_P| without rounding the norm before subtraction.
+// Power-of-two normalization and an error-free expansion of the squared
+// components preserve cancellation in binary64 even on platforms where
+// long double has no additional precision. The expansion uses TwoSum.
+double weak_absorption(const Vec4& a, double d) {
+    if(a[0]<=0. || d==0.) return a[0]-d;
+    if(!std::isfinite(d)) throw std::runtime_error("nonfinite dichroism norm");
+    if(d<a[0]*0.5 || a[0]<d*0.5) return a[0]-d;
+    int exponent{};
+    std::frexp(std::max(a[0],d),&exponent);
+    std::array<double,8> partials{};
+    int count=0;
+    auto add=[&](double x){
+        int next=0;
+        for(int i=0;i<count;++i) {
+            double y=partials[i];
+            if(std::abs(x)<std::abs(y)) std::swap(x,y);
+            const double hi=x+y,lo=y-(hi-x);
+            if(lo!=0.) partials[next++]=lo;
+            x=hi;
+        }
+        partials[next++]=x;
+        count=next;
+    };
+    for(int i=0;i<4;++i) {
+        const double v=std::ldexp(a[i],-exponent),square=v*v;
+        const double sign=i==0?1.:-1.;
+        add(sign*square);
+        add(sign*std::fma(v,v,-square));
+    }
+    double numerator=0.;
+    for(int i=0;i<count;++i) numerator+=partials[i];
+    return std::ldexp(numerator/(std::ldexp(a[0],-exponent)+std::ldexp(d,-exponent)),exponent);
+}
+
 void validate(const PolarizedCoefficients& c, double path, PolarizedDomain domain) {
     require_finite_vector(c.j);
     require_finite_vector(c.alpha);
@@ -77,7 +112,8 @@ void validate(const PolarizedCoefficients& c, double path, PolarizedDomain domai
     if (!std::isfinite(path) || path < 0.0)
         throw std::invalid_argument("polarized path must be finite and nonnegative");
     if (domain == PolarizedDomain::passive_physical) {
-        if (!in_stokes_cone(c.j) || !in_stokes_cone(c.alpha))
+        if (!in_stokes_cone(c.j) || !in_stokes_cone(c.alpha) ||
+            weak_absorption(c.alpha,std::hypot(c.alpha[1],c.alpha[2],c.alpha[3]))<0.)
             throw std::invalid_argument("nonphysical emissivity or passive absorption cone");
     } else if (domain != PolarizedDomain::formal_benchmark) {
         throw std::invalid_argument("unknown polarized coefficient domain");
@@ -109,18 +145,29 @@ Vec4 modal_action(const ModalStokesStep& m,const Vec4& incident,bool emit) {
     const Vec3 p{incident[1],incident[2],incident[3]};
     const double par=dot3(p,m.axis);
     // Half-modes avoid overflowing I +/- P at a finite incident intensity.
-    const double plus=m.transmission_plus*(0.5*incident[0]+0.5*par)+(emit?m.source_plus:0.);
-    const double minus=m.transmission_minus*(0.5*incident[0]-0.5*par)+(emit?m.source_minus:0.);
+    double intensity,parallel;
+    if(m.dichroic) {
+        const double plus=m.transmission_plus*(0.5*incident[0]+0.5*par)+(emit?m.source_plus:0.);
+        const double minus=m.transmission_minus*(0.5*incident[0]-0.5*par)+(emit?m.source_minus:0.);
+        intensity=plus+minus;
+        parallel=plus-minus;
+    } else {
+        // Faraday rotation alone cannot couple intensity to polarization.
+        // Do not recover a weak parallel component by subtracting large I.
+        intensity=m.transmission_plus*incident[0]+(emit?m.source_plus:0.);
+        parallel=m.transmission_plus*par+(emit?m.source_minus:0.);
+    }
     Vec3 perp{};
     for(int i=0;i<3;++i)perp[i]=p[i]-par*m.axis[i];
     const auto rotated=cross3(m.axis,perp);
-    Vec4 result{plus+minus,0,0,0};
+    Vec4 result{intensity,0,0,0};
     for(int i=0;i<3;++i)
-        result[i+1]=(plus-minus)*m.axis[i]+m.perp_cos*perp[i]+m.perp_sin*rotated[i]+(emit?m.source_perp[i]:0.);
+        result[i+1]=parallel*m.axis[i]+m.perp_cos*perp[i]+m.perp_sin*rotated[i]+(emit?m.source_perp[i]:0.);
     return result;
 }
 StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,double f) {
     ModalStokesStep m;
+    m.dichroic=d>0.;
     const Vec3 dich{c.alpha[1],c.alpha[2],c.alpha[3]};
     const Vec3 j{c.j[1],c.j[2],c.j[3]};
     if(d>0.) for(int i=0;i<3;++i)m.axis[i]=dich[i]/d;
@@ -131,11 +178,11 @@ StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,do
     if(std::abs(angle)>1e8) throw std::runtime_error("Faraday phase exceeds verified numerical domain");
     // Form the weak eigenvalue before multiplication; subtracting large
     // rounded optical depths destroys a nearly transparent mode.
-    const auto plus=modes(checked_product(c.alpha[0]+d,path)),minus=modes(checked_product(c.alpha[0]-d,path));
+    const auto plus=modes(checked_product(c.alpha[0]+d,path)),minus=modes(checked_product(weak_absorption(c.alpha,d),path));
     m.transmission_plus=plus.transmission;m.transmission_minus=minus.transmission;
     const double jpar=dot3(j,m.axis);
-    m.source_plus=checked_product(checked_product(0.5*c.j[0]+0.5*jpar,path),plus.source_path);
-    m.source_minus=checked_product(checked_product(0.5*c.j[0]-0.5*jpar,path),minus.source_path);
+    m.source_plus=checked_product(checked_product(m.dichroic?0.5*c.j[0]+0.5*jpar:c.j[0],path),plus.source_path);
+    m.source_minus=checked_product(checked_product(m.dichroic?0.5*c.j[0]-0.5*jpar:jpar,path),minus.source_path);
     const double decay=std::exp(-tau);
     m.perp_cos=decay*std::cos(angle);m.perp_sin=decay*std::sin(angle);
     std::complex<double> integrated;

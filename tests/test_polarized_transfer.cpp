@@ -29,6 +29,9 @@ int main() {
     close_vec(integrate_polarized_slab(conversion,0.5,{1,0,1,0}),{1,0,std::cos(1.),std::sin(1.)},2e-14,"positive rho_Q");
     close_vec(integrate_polarized_slab(rotation,5e5,{1,1,0,0}),{1,std::cos(1e6),std::sin(1e6),0},5e-9,"large depth rho_V");
     close_vec(integrate_polarized_slab(rotation,5e6,{1,1,0,0}),{1,std::cos(1e7),std::sin(1e7),0},5e-12,"very large Faraday phase");
+    close_vec(integrate_polarized_slab(conversion,0.5,{1e20,1,0,0}),{1e20,1,0,0},0,"weak Faraday-parallel incident");
+    const PolarizedCoefficients conversion_source{{1e20,1,0,0},{},{1,0,0}};
+    close_vec(integrate_polarized_slab(conversion_source,1.),{1e20,1,0,0},0,"weak Faraday-parallel source");
     const PolarizedCoefficients dichroism{{},{1,1,0,0},{}};
     const double transmitted=1e20*std::exp(-40.);
     close_vec(integrate_polarized_slab(dichroism,20.,{1e20,1e20,0,0}),
@@ -38,6 +41,21 @@ int main() {
     const double tw=std::exp(-(aweak-1.)*1e16);
     close_vec(integrate_polarized_slab(weak,1e16,{1.,-1.,0.,0.}),
               {tw,-tw,0,0},1e-14,"nearly transparent eigenmode");
+    const PolarizedCoefficients oblique{{},{1.0000000000000002,0.3,0.9539392014169457,0},{}};
+    // 100-digit Decimal reference computed from exact binary64 inputs.
+    const double expected=0.0577074790145879;
+    close_vec(integrate_polarized_slab(oblique,1e16,{1,0,0,0}),
+              {expected,-0.3*expected,-0.9539392014169457*expected,0},1e-15,"oblique weak eigenvalue");
+    // An absorption cone violation smaller than rounded hypot resolution
+    // must not turn into an exponentially driven passive mode.
+    const PolarizedCoefficients outside{{},{1.,0.3,0.9539392014169457,0},{}};
+    // Depending on exact binary inputs this vector is on the passive side;
+    // use the next higher representable component to force an active mode.
+    auto active=outside;active.alpha[2]=std::nextafter(active.alpha[2],2.);
+    bool active_rejected=false;
+    try { integrate_polarized_slab(active,1e16,{1,0,0,0}); }
+    catch(const std::invalid_argument&) { active_rejected=true; }
+    if(!active_rejected)throw std::runtime_error("rounded norm masked active absorption");
     // Prather et al. 2023 Table 1 Eq. 1. The coefficients deliberately
     // violate passive absorption/emission cone constraints; formal mode
     // is explicitly reserved for these math benchmarks.

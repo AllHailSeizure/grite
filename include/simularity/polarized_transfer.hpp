@@ -22,8 +22,9 @@ enum class PolarizedDomain {
 
 struct ModalStokesStep {
     Vec3 axis{};
+    bool dichroic{};
     double transmission_plus{}, transmission_minus{};
-    double source_plus{}, source_minus{};
+    double source_plus{}, source_minus{}; // intensity and parallel source directly when !dichroic
     double perp_cos{}, perp_sin{};
     Vec3 source_perp{};
 };
