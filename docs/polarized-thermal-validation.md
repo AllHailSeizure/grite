@@ -134,3 +134,103 @@ checks the same previously established sampled 15% emission tolerance and
 signed Faraday agreement, rather than claiming every point is accurate to
 the observed maximum. Full-domain certified bounds, cold/high-harmonic
 support required for SANE and other media, and nonthermal models remain open.
+
+## Cold/high-harmonic continuation (research only)
+
+`validation/tools/high_harmonic_bounds.py` derives a conservative upper
+bound from the integer harmonic emissivity (Pandya et al. 2016,
+[arXiv:1602.08749](https://arxiv.org/abs/1602.08749), equations 3–15),
+not from extrapolation of a synchrotron fit. Let R=nu/nu_c, c be the
+absolute photon-pitch cosine, s=sqrt(1-c^2), gamma the electron Lorentz
+factor, q=z/n the resonant Bessel argument/order and delta=sqrt(1-q^2).
+The shifted integer Bessel contour gives
+`|J_n(z)| <= exp[-n(atanh(delta)-delta)]` and
+`|J'_n(z)| <= exp[-n(atanh(delta)-delta)]/q`.
+The polarized harmonic Stokes-I kernel is bounded by
+`2*((1+c)/s)^2 * exp[-2*n*delta^3/3]`.
+Minimizing the exact resonant n*delta^3 over parallel velocity gives
+the lower bound
+`R/(s*gamma^2) * (1+2*c^2/(3*s^2*gamma^2))^-2`.
+Together with at most `2*R*gamma*c+1` allowed integer harmonics at fixed
+gamma, this reduces the upper bound to positive polynomial moments of
+the Maxwell–Jüttner exponential tail. The complete derivation, stable
+log-domain evaluation and conservative scaled-K2 normalization bound
+are in the tool. The emission cone bounds every |j_Q,U,V| by j_I;
+thermal Kirchhoff bounds alpha similarly. **None of these inequalities
+bounds Faraday conversion or rotation.** The bound is evaluated with
+binary64 (not formal interval arithmetic), for explicitly supported
+classical, isotropic, weakly dispersive conditions and nondegenerate
+pitch. No assumption of zero emissivity at arbitrary temperature or
+high harmonic is made.
+
+`validation/tools/faraday_cold_scaled.py` evaluates the independent
+Shcherbakov 2008 contour with the scaled modified Bessel function,
+dividing by the scaled normalization within the integrand and
+computing R_complex-p via (R_complex^2-p^2)/(R_complex+p) to avoid
+subtractive cancellation. The grid uses B=30 G/ne=1 solely as a
+numerical normalization for the dimensionless formula. In particular
+large harmonic ratios at that normalization can imply photon energies
+outside the classical approximation; they are not physical high-energy
+predictions. For an actual comoving frequency and density at fixed
+Theta, nu/nu_c and pitch, both rotativity values scale as n_e/nu.
+Only the physically appropriate classical, weak-dispersion range may be
+interpreted. This method is an independent numerical convergence study,
+not a certified uniform error bound or native coefficient replacement.
+
+Generate the diagnostic evidence:
+```sh
+python validation/tools/high_harmonic_diagnostics.py validation/python/fixtures/high-harmonic-diagnostics.json
+```
+The optional Python tests replay the algebra, direct moderate harmonic
+sum, scaled susceptibility overlap and selected high-harmonic probes.
+CI also confirms the installed native CLI still rejects unsupported
+states, emitting physical nu_hz, n_e_cm3 and B_gauss values (plus the
+existing dimensionless diagnostics), and never emits a partial image.
+The diagnostics do not change any production coefficient, cutoff,
+accepted domain, or GRMHD masks.
+
+Predeclared diagnostic results (Windows Python 3.14, NumPy 2.4.5,
+SciPy 1.17.1, mpmath 1.3.0):
+
+- All 81 resonant kernel inequalities checked using 70-digit direct
+  independent Bessel functions (smallest log margin 2.946); scaled-K2
+  integral lower bound independently checked at nine temperatures.
+- All 27 moderate harmonic sums at Theta={.05,.2,1},
+  R={30,100,300}, pitch={30,60,80} degrees converge under 64-node/tail100
+  to 128-node/tail160 refinement: worst relative change 1.28510e-4
+  (predeclared .001), smallest log bound/direct margin 16.6566.
+  These intentionally loose bounds are not accurate emissivity fits.
+- All 17 old direct Faraday overlap cases agree to 8.99e-13 maximum
+  relative difference (predeclared 1e-8).
+- 128 predeclared high-harmonic cases at Theta={.001,.003,.006,.01,.1,1,3,10},
+  R={1e6,1e8,1e10,1e12}, signed cosine={.1,-.5,.8,-.95}, plus the first
+  exact polarized SANE failure and two rounded scalar SANE diagnostics:
+  all 131 converge in five contour/cutoff variants to max 5.94e-9 relative
+  (predeclared 1e-6). The high-frequency analytical asymptote agrees in
+  sign in all 131; maximum relative deviations 1.33766e-4 for Q
+  conversion and 4.89197e-7 for V rotation. These are measured sampled
+  deviations, not a new certified error budget. The independent cold
+  integral no longer underflows the Bessel normalization.
+- For the first exact polarized SANE diagnostic
+  Theta=1.7278750522345632, R=1185781042.1850784,
+  signed cosine=.77844022410127756, the asymptote agrees with the
+  converged integral to 3.51e-14 Q and 1.23e-15 V relative. The previously
+  recorded diagnostic gives nu/nu_p=1088396220.4461684 but not the
+  emitted frequency; hence the following are conditional examples,
+  not a matched ray evaluation.
+
+At fixed recorded nu/nu_p, choosing emitted nu=230 GHz gives
+n_e=.00055393435 cm^-3. The log natural CGS j_I upper bound is -1315.92735,
+alpha_I upper bound -1307.22700. A hypothetical uniform, local 1e19 cm
+path has log emission upper -1272.17823 and log tau upper -1263.47789.
+No ray is asserted to have that uniform state/path. Independent scaled
+Faraday values at those same illustrative units are
+rho_Q=-6.0520570e-35 cm^-1, rho_V=3.8911174e-27 cm^-1,
+so rho_Q*L=-6.0520570e-16 and rho_V*L=3.8911174e-8 (nonzero).
+The fixture also records 1 GHz and 1e14 Hz conditional scalings.
+Neither a single-cell bound nor a very small uniform-slab example
+proves the accumulated emission/absorption/rotation across every ray.
+Do not infer a valid full-Stokes SANE image, replace cells by vacuum,
+or lower the existing guards. The low-X conversion-sign discrepancy,
+continuous coefficient domain, and complete physical snapshot image
+benchmark remain open in #28–30.

@@ -237,10 +237,19 @@ foreach(i RANGE 1 8)
 endforeach()
 execute_process(COMMAND "${GRITE_EXE}" grmhd --snapshot "${snapshot}" --size 2 --nu-hz 2.3e11 --camera-radius-m 100 --fov-m 20
     RESULT_VARIABLE status OUTPUT_VARIABLE partial ERROR_VARIABLE error)
-if(NOT status EQUAL 2 OR NOT partial STREQUAL "" OR NOT error MATCHES "unsupported cold thermal synchrotron regime")
+if(NOT status EQUAL 2 OR NOT partial STREQUAL "" OR NOT error MATCHES "unsupported cold thermal synchrotron regime"
+    OR NOT error MATCHES "nu_hz=" OR NOT error MATCHES "n_e_cm3=" OR NOT error MATCHES "B_gauss=")
     message(FATAL_ERROR "cold unsupported coefficient state must reject, without a partial image")
 endif()
 file(REMOVE "${snapshot}")
+# The polarized rejection is still a hard error. Preserve physical state
+# values (not just dimensionless ratios) for independent bounds and replay.
+execute_process(COMMAND "${GRITE_EXE}" polarized-coefficients --nu-hz 230000000000 --n-e 100000 --theta-e 0.005 --b-gauss 30 --cos-pitch 0.5
+    RESULT_VARIABLE status OUTPUT_VARIABLE partial ERROR_VARIABLE error)
+if(NOT status EQUAL 2 OR NOT partial STREQUAL "" OR NOT error MATCHES "unsupported polarized thermal fit domain"
+    OR NOT error MATCHES "nu_hz=230000000000," OR NOT error MATCHES "n_e_cm3=100000," OR NOT error MATCHES "B_gauss=30")
+    message(FATAL_ERROR "polarized unsupported state must reject with physical diagnostic: ${error}")
+endif()
 run_error(2 riaf --size 2049 --r-g-cm 1e14 --nu-hz 2.3e11 --camera-radius-m 100 --fov-m 20)
 run_error(2 jet --size 2 --r-g-cm 1e14 --nu-hz 2.3e11 --camera-radius-m 100 --fov-m 20)
 
