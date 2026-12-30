@@ -46,6 +46,17 @@ int main() {
     const double transmitted=1e20*std::exp(-40.);
     close_vec(integrate_polarized_slab(dichroism,20.,{1e20,1e20,0,0}),
               {transmitted,transmitted,0,0},1e-10,"strongly attenuated mode");
+    for(double psi: {.2,-.2,.73,1.3}) {
+        const auto boundary=integrate_polarized_slab(dichroism,1.,{1,0,0,0});
+        const auto rotated_boundary=integrate_polarized_slab(rotate_polarized_basis(dichroism,psi),1.,{1,0,0,0});
+        close_vec(rotated_boundary,rotate_stokes_basis(boundary,psi),2e-15,"passive boundary covariance");
+    }
+    // An active input is never made passive merely by rotating it.
+    const PolarizedCoefficients genuine_active{{},{1.,std::nextafter(1.,2.),0,0},{}};
+    bool active_rotated_rejected=false;
+    try{integrate_polarized_slab(rotate_polarized_basis(genuine_active,.2),1.);}
+    catch(const std::invalid_argument&){active_rotated_rejected=true;}
+    if(!active_rotated_rejected)throw std::runtime_error("active input was masked by rotation");
     const double aweak=std::nextafter(1.,2.);
     const PolarizedCoefficients weak{{},{aweak,1,0,0},{}};
     const double tw=std::exp(-(aweak-1.)*1e16);

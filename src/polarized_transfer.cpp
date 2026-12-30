@@ -175,7 +175,7 @@ double thin_source_difference(double tau,double delta,double plus_depth,
                               const ModeIntegrals& minus) {
     if(delta==0.) return 0.;
     if(std::abs(tau)>5.) {
-        return (minus.transmission*(-std::expm1(-2*delta))-2*delta*minus.source_path)/(2*plus_depth);
+        return (minus.transmission*(-std::expm1(-2*delta))-2*delta*minus.source_path)/plus_depth*0.5;
     }
     constexpr std::array<double,8> x{.09501250983763744,.2816035507792589,.4580167776572274,.6178762444026438,
         .755404408355003,.8656312023878318,.9445750230732326,.9894009349916499};
@@ -342,7 +342,22 @@ Vec4 rotate_stokes_basis(const Vec4& s, double psi) {
 PolarizedCoefficients rotate_polarized_basis(const PolarizedCoefficients& coeffs,
                                             double psi) {
     const Vec4 rho = rotate_stokes_basis({0.0, coeffs.rho[0], coeffs.rho[1], coeffs.rho[2]}, psi);
-    return {rotate_stokes_basis(coeffs.j, psi), rotate_stokes_basis(coeffs.alpha, psi),
-            {rho[1], rho[2], rho[3]}};
+    auto a=rotate_stokes_basis(coeffs.alpha,psi);
+    const auto weak=[](const Vec4& v){return weak_absorption(v,std::hypot(v[1],v[2],v[3]));};
+    // An exact orthogonal screen rotation preserves the passive cone.
+    // For a known valid input, round the rotated Q/U inward by at most a
+    // few ulps if binary64 trig/multiply rounding crossed that boundary.
+    // Do not repair an originally active input or relax the slab guard.
+    // This is only representation roundoff, not a physical change in I/V.
+    if(weak(coeffs.alpha)>=0. && weak(a)<0.) {
+        if(-weak(a)>8*std::numeric_limits<double>::epsilon()*a[0])
+            throw std::runtime_error("absorption cone drift in screen rotation");
+        for(int i=0;i<8&&weak(a)<0.;++i) {
+            a[1]=std::nextafter(a[1],0.);
+            a[2]=std::nextafter(a[2],0.);
+        }
+        if(weak(a)<0.)throw std::runtime_error("unresolved absorption cone rotation roundoff");
+    }
+    return {rotate_stokes_basis(coeffs.j, psi), a, {rho[1], rho[2], rho[3]}};
 }
 }  // namespace simularity
