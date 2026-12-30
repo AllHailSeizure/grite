@@ -50,3 +50,18 @@ Independent SciPy evaluation of the published fit is distinct from numerical mag
 The separate polarized ray entry point traces the null ray and screen toward the source, resolves the radial emitting boundaries, then traverses its dense history backward in array order, applying the polarized transfer solution in the physical source-to-observer direction. The covariant transfer is evaluated in the invariant Stokes scaled by the fixed observer frequency cubed: observer-specific intensity. In a comoving path ds=nu_em*d(lambda_CGS), the local absorption and Faraday terms retain their original units and observer source is (nu_obs/nu_em)^3*j_em. This mathematically equivalent scaling prevents unnecessary underflow/overflow from separately dividing and multiplying by absolute frequency powers. Numerical range failures are explicit. The scalar optical-depth cutoff is not used, because low-dichroism modes may remain transmissive even when total optical depth is large. Nonconvergence, unresolved rays and unsupported nonvacuum thermal states fail without partial image output. Refine max-step and n-sub separately before interpreting an image.
 
 The manufactured flat ray with rear-shell polarized emission and foreground Faraday rotation measures the transfer ordering; reversing the ordering would produce zero U. A scalar absorbing shell and one/two-worker parity are additional controls. Native RIAF and KHARMA-compatible portable snapshots are exposed as polarized-riaf and polarized-grmhd, with the same model options as their unpolarized commands except --tau-cut is unsupported and --max-step controls maximum affine spacing. The returned Stokes pixels retain physical cgs units and camera basis, not detector response or observational normalization. The provisional coefficient domain remains a strict guard, and a real KHARMA render or matched EHT benchmark is not established merely by adding these entry points.
+
+## Polarized thin disk
+The separate thin-disc benchmark uses the Page-Thorne radial flux with
+zero torque at the ISCO, computed by converged quadrature of the circular
+orbit conserved-energy/angular-momentum integral (verified against its
+analytic Schwarzschild reduction). The atmosphere is the Chandrasekhar
+Table 24 limb-darkening and linear polarization data, with hardening factor
+1.8 by default and no circular polarization. The disk boundary is the first
+equatorial hit within the stable annulus; subsequent vacuum transport preserves
+Stokes V=0. The accretion-rate fraction is explicitly relative to L_Edd/c^2,
+not an assumed efficiency. The library/CLI returns incident intensities without
+instrument or distance normalization. No benchmark match is claimed until the
+full published configuration and orientation are compared.
+
+    grite polarized-thin-disc --size 8
