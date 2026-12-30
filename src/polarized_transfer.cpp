@@ -143,6 +143,18 @@ double dot3(const Vec3& a,const Vec3& b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
 Vec3 cross3(const Vec3& a,const Vec3& b){return {a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]};}
 Vec4 modal_action(const ModalStokesStep& m,const Vec4& incident,bool emit) {
     const Vec3 p{incident[1],incident[2],incident[3]};
+    if(m.pure_faraday) {
+        // Rodrigues increment, avoiding subtraction/reconstruction of
+        // large parallel/perpendicular projections. The small cosine
+        // change is retained independently even when cos(angle)==1.
+        const auto cross=cross3(m.axis,p),double_cross=cross3(m.axis,cross);
+        Vec4 result{m.transmission_plus*incident[0]+(emit?m.source_plus:0.),0.,0.,0.};
+        for(int i=0;i<3;++i)
+            result[i+1]=std::fma(m.perp_delta,double_cross[i],
+                         std::fma(m.perp_sin,cross[i],m.transmission_plus*p[i]))+
+                         (emit?m.source_perp[i]:0.);
+        return result;
+    }
     const double par=dot3(p,m.axis);
     // Half-modes avoid overflowing I +/- P at a finite incident intensity.
     double intensity,parallel;
@@ -188,10 +200,32 @@ double thin_source_difference(double tau,double delta,double plus_depth,
     }
     return -.5*sum;
 }
+// Integral of the cosine decrement for a Faraday source. Direct
+// subtraction of the scalar and complex integrals would round away a
+// weak second-order rotation of a large source.
+double integrated_cosine_decrement(double tau,double angle,double scalar_integral,
+                                   double cosine_integral,double decay) {
+    if(angle==0.)return 0.;
+    if(std::abs(tau)>5.) {
+        const double h=std::hypot(tau,angle),x=tau/h,y=angle/h,scaled_decay=decay/h;
+        const double hs=std::sin(angle/2);
+        return y*y*scalar_integral-x*scaled_decay*2*hs*hs-y*scaled_decay*std::sin(angle);
+    }
+    if(std::abs(angle)>=0.25)return scalar_integral-cosine_integral;
+    constexpr std::array<double,8> x{.09501250983763744,.2816035507792589,.4580167776572274,.6178762444026438,
+        .755404408355003,.8656312023878318,.9445750230732326,.9894009349916499};
+    constexpr std::array<double,8> w{.1894506104550685,.1826034150449236,.1691565193950025,.1495959888165767,
+        .1246289712555339,.09515851168249278,.06225352393864789,.02715245941175409};
+    const auto sample=[&](double t){const double hs=std::sin(angle*t/2);return std::exp(-tau*t)*hs*hs;};
+    double sum=0.;
+    for(int i=0;i<8;++i)sum+=w[i]*(sample((1-x[i])/2)+sample((1+x[i])/2));
+    return sum;
+}
 StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,double f) {
     ModalStokesStep m;
     const double delta=checked_product(d,path);
     m.half_modes=delta>0.25;
+    m.pure_faraday=d==0.;
     const Vec3 dich{c.alpha[1],c.alpha[2],c.alpha[3]};
     const Vec3 j{c.j[1],c.j[2],c.j[3]};
     if(d>0.) for(int i=0;i<3;++i)m.axis[i]=dich[i]/d;
@@ -231,9 +265,19 @@ StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,do
         integrated=std::complex<double>{std::expm1(-tau)*std::cos(angle)-2*hs*hs,
             decay*std::sin(angle)}/z;
     }
-    Vec3 jp{};for(int i=0;i<3;++i)jp[i]=j[i]-jpar*m.axis[i];
-    const auto cross=cross3(m.axis,jp);
-    for(int i=0;i<3;++i)m.source_perp[i]=checked_product(integrated.real()*jp[i]+integrated.imag()*cross[i],path);
+    if(m.pure_faraday) {
+        const double hs=std::sin(angle/2);
+        m.perp_delta=decay*2*hs*hs;
+        const auto cross=cross3(m.axis,j),double_cross=cross3(m.axis,cross);
+        const double decrement=integrated_cosine_decrement(tau,angle,plus.source_path,integrated.real(),decay);
+        for(int i=0;i<3;++i)
+            m.source_perp[i]=checked_product(std::fma(decrement,double_cross[i],
+                   std::fma(integrated.imag(),cross[i],plus.source_path*j[i])),path);
+    } else {
+        Vec3 jp{};for(int i=0;i<3;++i)jp[i]=j[i]-jpar*m.axis[i];
+        const auto cross=cross3(m.axis,jp);
+        for(int i=0;i<3;++i)m.source_perp[i]=checked_product(integrated.real()*jp[i]+integrated.imag()*cross[i],path);
+    }
     StokesStep result;
     result.modal=m;
     result.emission=modal_action(m,{},true);

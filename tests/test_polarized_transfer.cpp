@@ -32,6 +32,18 @@ int main() {
     close_vec(integrate_polarized_slab(conversion,0.5,{1e20,1,0,0}),{1e20,1,0,0},0,"weak Faraday-parallel incident");
     const PolarizedCoefficients conversion_source{{1e20,1,0,0},{},{1,0,0}};
     close_vec(integrate_polarized_slab(conversion_source,1.),{1e20,1,0,0},0,"weak Faraday-parallel source");
+    const PolarizedCoefficients oblique_rotation{{},{},{3e-20,4e-20,0}};
+    // Rodrigues: n cross P gives V=-4e20/5, phase=5e-20;
+    // corrections to U are O(1e-19), far below its own binary64 ulp.
+    close_vec(integrate_polarized_slab(oblique_rotation,1.,{2e20,1e20,1,0}),
+              {2e20,1e20,1,-4},2e-14,"tiny oblique Faraday incident");
+    const PolarizedCoefficients oblique_source{{2e20,1e20,1,0},{},{3e-20,4e-20,0}};
+    close_vec(integrate_polarized_slab(oblique_source,1.),{2e20,1e20,1,-2},2e-14,
+              "tiny oblique Faraday source");
+    const PolarizedCoefficients oblique_thick_source{{2e20,1e20,1,0},{10,0,0,0},{3e-20,4e-20,0}};
+    const auto thick_source=integrate_polarized_slab(oblique_thick_source,1.);
+    close(thick_source[2],-std::expm1(-10.)/10,2e-14,"tiny oblique thick-source U");
+    close(thick_source[3],-4*(1-11*std::exp(-10.))/100,2e-14,"tiny oblique thick-source V");
     const PolarizedCoefficients thin_dichroism{{},{1e-20,1e-20,0,0},{}};
     close_vec(integrate_polarized_slab(thin_dichroism,1.,{1e20,0,0,0}),
               {1e20,0.5e20*std::expm1(-2e-20),0,0},2e-15,"thin dichroic incident");
