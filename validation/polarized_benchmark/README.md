@@ -4,6 +4,14 @@ This path is development-only. It runs pinned upstream ipole
 (7f7a482cf91125aeeeb9c431485bba680e8941d7) to obtain reference images for the
 published [Prather et al. 2023](https://arxiv.org/abs/2303.12004) benchmark.
 No third-party code is vendored. HDF5 outputs stay in CI artifacts.
+Pull-request CI runs the small reproducible thin-disk reference. The
+separately invoked workflow with include_sane=true also runs the exact
+302 MB SANE source recovery and polarized calculation; it fails rather
+than substituting data or marking failed recovery successful. Dataverse
+returned HTTP 403 to two Actions runs (52679315001 and 52679608944);
+this is an external-data research blocker, not a successful SANE check.
+A green pull-request check is not a SANE pass and does not establish
+agreement between GRITE and ipole, or close #30.
 
 - Thin disk: 80 squared, a*=0.99, 10 solar masses, 0.05 pc, 1 keV,
   0.1 L_Edd/c^2, observer inclination 75 degrees, 40 M FOV and camera

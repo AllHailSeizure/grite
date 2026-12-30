@@ -2,6 +2,11 @@ name: M2 independent polarized reference
 
 on:
   workflow_dispatch:
+    inputs:
+      include_sane:
+        description: "Run the external 302 MB SANE benchmark too (requires exact Dataverse archive)"
+        type: boolean
+        default: true
   pull_request:
     paths:
       - 'validation/polarized_benchmark/**'
@@ -11,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  ipole:
+  ipole-reference:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -55,6 +60,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           python validation/polarized_benchmark/summarize_ipole.py "$out/thin-disk.h5" --source thin-disk
       - name: Recover original benchmark dump
+        if: github.event_name == 'workflow_dispatch' && inputs.include_sane
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -67,6 +73,7 @@ jobs:
           echo "$DUMP_SHA256  build/sane.h5" | sha256sum -c -
           test "$(wc -c < build/sane.h5)" = 302010648
       - name: SANE polarized reference (160 squared)
+        if: github.event_name == 'workflow_dispatch' && inputs.include_sane
         run: |
           set -euo pipefail
           out="$PWD/build/polarized-reference"
