@@ -723,7 +723,8 @@ int polarized_disc_command(Arguments& args,std::ostream& out){
         const int row=static_cast<int>(i/size),col=static_cast<int>(i%size);
         const double x=(-half+(col+.5)*step)/radius,y=(half-(row+.5)*step)/radius;
         const double norm=std::hypot(1.,x,y);
-        rays[i]=polarized_thin_disc_ray(camera,{-1/norm,-y/norm,x/norm},disc,opt);
+        try {rays[i]=polarized_thin_disc_ray(camera,{-1/norm,-y/norm,x/norm},disc,opt);}
+        catch(const std::exception& e){throw std::runtime_error("thin-disc pixel ("+std::to_string(row)+","+std::to_string(col)+"): "+e.what());}
     });
     header(out,"polarized-thin-disc");
     out<<",\"input\":{\"a\":"<<spin<<",\"r_out_m\":"<<r_out<<",\"camera_radius_m\":"<<radius

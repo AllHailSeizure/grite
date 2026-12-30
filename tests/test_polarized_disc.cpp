@@ -11,6 +11,13 @@ int main(){
     if(std::abs(page_thorne_flux_factor(r,0.)/expected-1)>1e-9)
         throw std::runtime_error("Schwarzschild Page-Thorne analytic integral mismatch");
     if(page_thorne_flux_factor(6.,0.)!=0)throw std::runtime_error("zero torque inner boundary");
+    const double inner=r_isco(1.,.99);
+    const double flux_near=page_thorne_flux_factor(inner+1e-6,.99);
+    const double flux_twice=page_thorne_flux_factor(inner+2e-6,.99);
+    if(!(flux_near>0)||std::abs(flux_twice/flux_near-4)>1e-3)
+        throw std::runtime_error("near-ISCO flux must rise quadratically from zero torque");
+    if(!(page_thorne_flux_factor(100.,.99)>0))
+        throw std::runtime_error("wide disk flux integral failed");
     const auto cam=CartesianObserver::from_bl(1.,.99,100.,1.309,0.);
     const ThinDisc disc(1.,.99,90.);
     PolarizedDiscOptions opts;opts.r_stop=cam.geometry.outer_horizon()+.01;

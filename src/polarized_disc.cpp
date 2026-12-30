@@ -44,7 +44,13 @@ Orbit orbit(double r,double a){
     const double den=std::sqrt(r32*D);
     const double N=r*r-2*a*root+a*a;
     const double L=N/den;
-    const double dL=(2*r-a/root)/den-L*(.75/r+.5*(1.5*root-1.5/root)/D);
+    // Analytic derivative, factoring the marginal-stability polynomial
+    // around its known ISCO root. Directly subtracting terms in dL/dr
+    // makes the small near-ISCO flux integration nonconvergent.
+    const double inner=r_isco(1.,a),x0=std::sqrt(inner);
+    const double dx=(r-inner)/(root+x0);
+    const double stability=dx*((root+x0)*(r+inner-6.)+8*a);
+    const double dL=root*(a+r32)*stability/(2*den*den*den);
     return {(r32-2*root+a)/den,L,1/(r32+a),-1.5*root/((r32+a)*(r32+a)),dL};
 }
 double integral_term(double r,double a) {
@@ -52,9 +58,15 @@ double integral_term(double r,double a) {
     return (o.E-o.omega*o.L)*o.dL;
 }
 double simpson(double lo,double hi,double a,int n) {
-    const double h=(hi-lo)/n;
-    double sum=integral_term(lo,a)+integral_term(hi,a);
-    for(int i=1;i<n;++i)sum+=(i%2?4.:2.)*integral_term(lo+h*i,a);
+    // Log-radius sampling resolves the steep inner profile without
+    // requiring a uniformly tiny step across a wide disk.
+    const double max_t=std::log1p((hi-lo)/lo),h=max_t/n;
+    auto sample=[&](int i){
+        const double r=i==n?hi:lo+lo*std::expm1(i*h);
+        return r*integral_term(r,a);
+    };
+    double sum=sample(0)+sample(n);
+    for(int i=1;i<n;++i)sum+=(i%2?4.:2.)*sample(i);
     return h/3*sum;
 }
 EventSpec radius_event(const Geometry& g,double radius,double direction,const char* name){
@@ -76,7 +88,7 @@ double page_thorne_flux_factor(double r,double a){
         if(std::abs(value-previous)<=1e-10*std::max(std::abs(value),1e-30)){converged=true;break;}
         previous=value;
     }
-    if(!converged)throw std::runtime_error("Page-Thorne radial integral did not converge");
+    if(!converged)throw std::runtime_error("Page-Thorne radial integral did not converge at r="+std::to_string(r));
     const auto o=orbit(r,a);
     const double D=o.E-o.omega*o.L;
     const double flux=-o.domega*value/(4*pi*r*D*D);
