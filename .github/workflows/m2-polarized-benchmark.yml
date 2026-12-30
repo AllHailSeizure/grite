@@ -57,7 +57,13 @@ jobs:
       - name: Recover original benchmark dump
         run: |
           set -euo pipefail
-          curl --location --fail --retry 2 --max-time 900 'https://dataverse.harvard.edu/api/access/datafile/12137142?format=original' -o build/sane.h5
+          python - <<'PY'
+          import urllib.request, shutil
+          req=urllib.request.Request("https://dataverse.harvard.edu/api/access/datafile/12137142?format=original",
+                                    headers={"User-Agent":"simularity-grmhd/1.0"})
+          with urllib.request.urlopen(req,timeout=600) as response, open("build/sane.h5","wb") as target:
+              shutil.copyfileobj(response,target)
+          PY
           echo "$DUMP_SHA256  build/sane.h5" | sha256sum -c -
           test "$(wc -c < build/sane.h5)" = 302010648
       - name: SANE polarized reference (160 squared)
