@@ -12,7 +12,7 @@ The native algorithm exponentiates the augmented [ -K, j ; 0,0 ] system by
 scaling/squaring of a Taylor series, without inverting a potentially singular
 K or restricting the step to optically thin conditions. It rejects
 nonfinite inputs and coefficient-depth products beyond its numerical domain.
-It does not clip optical depth or Stokes parameters. Physical mode requires
+For pure dichroism or pure Faraday mixing (scalar absorption allowed), analytic modes preserve extremely attenuated signals and large rotation angles. The noncommuting path rejects integrated dichroism >12 or integrated Faraday depth >10000 rather than accept ill-conditioned dense propagation. The commuting Faraday phase is bounded at 1e8 radians. It does not clip optical depth or Stokes parameters. Physical mode requires
 the incident and emissivity Stokes cone and passive absorption
 alpha_I >= norm(alpha_Q,alpha_U,alpha_V); formal-benchmark mode is only
 for synthetic mathematical tests. Both rows of Prather et al. Table 1

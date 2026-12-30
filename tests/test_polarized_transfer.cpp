@@ -28,6 +28,11 @@ int main() {
     const PolarizedCoefficients conversion{{},{},{2,0,0}};
     close_vec(integrate_polarized_slab(conversion,0.5,{1,0,1,0}),{1,0,std::cos(1.),std::sin(1.)},2e-14,"positive rho_Q");
     close_vec(integrate_polarized_slab(rotation,5e5,{1,1,0,0}),{1,std::cos(1e6),std::sin(1e6),0},5e-9,"large depth rho_V");
+    close_vec(integrate_polarized_slab(rotation,5e6,{1,1,0,0}),{1,std::cos(1e7),std::sin(1e7),0},5e-12,"very large Faraday phase");
+    const PolarizedCoefficients dichroism{{},{1,1,0,0},{}};
+    const double transmitted=1e20*std::exp(-40.);
+    close_vec(integrate_polarized_slab(dichroism,20.,{1e20,1e20,0,0}),
+              {transmitted,transmitted,0,0},1e-10,"strongly attenuated mode");
     // Prather et al. 2023 Table 1 Eq. 1. The coefficients deliberately
     // violate passive absorption/emission cone constraints; formal mode
     // is explicitly reserved for these math benchmarks.

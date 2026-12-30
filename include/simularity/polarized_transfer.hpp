@@ -1,6 +1,7 @@
 #pragma once
 
 #include "simularity/linalg.hpp"
+#include <optional>
 
 namespace simularity {
 
@@ -19,7 +20,17 @@ enum class PolarizedDomain {
     formal_benchmark // Explicitly allow published nonphysical linear test equations.
 };
 
+struct ModalStokesStep {
+    Vec3 axis{};
+    double transmission_plus{}, transmission_minus{};
+    double source_plus{}, source_minus{};
+    double perp_cos{}, perp_sin{};
+    Vec3 source_perp{};
+};
 struct StokesStep {
+    // Keep the modal representation for stable action on very attenuated
+    // incident eigenmodes; use apply_stokes_step, not a dense multiply.
+    std::optional<ModalStokesStep> modal;
     Mat4 attenuation{};  // Maps incident Stokes vector from back to front of slab.
     Vec4 emission{};    // Emergent Stokes vector for zero incident radiation.
 };

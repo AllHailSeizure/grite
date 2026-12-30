@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <complex>
 #include <limits>
 #include <stdexcept>
 
@@ -89,6 +90,78 @@ double checked_product(double a, double b) {
     return c;
 }
 
+// Stable modal evaluation for zero dichroism or zero Faraday vector.
+// Constructing and then multiplying a dense matrix can cancel a fully
+// absorbed eigenmode against the transmitted one. Keep eigenmode amplitudes
+// until applying the result instead.
+struct ModeIntegrals { double transmission; double source_path; };
+ModeIntegrals modes(double depth) {
+    if (!std::isfinite(depth)) throw std::runtime_error("nonfinite polarized modal depth");
+    const double transmission=std::exp(-depth);
+    const double integral=depth==0. ? 1. : -std::expm1(-depth)/depth;
+    if (!std::isfinite(transmission)||!std::isfinite(integral))
+        throw std::runtime_error("polarized mode amplified beyond numerical domain");
+    return {transmission,integral};
+}
+double dot3(const Vec3& a,const Vec3& b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+Vec3 cross3(const Vec3& a,const Vec3& b){return {a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]};}
+Vec4 modal_action(const ModalStokesStep& m,const Vec4& incident,bool emit) {
+    const Vec3 p{incident[1],incident[2],incident[3]};
+    const double par=dot3(p,m.axis);
+    // Half-modes avoid overflowing I +/- P at a finite incident intensity.
+    const double plus=m.transmission_plus*(0.5*incident[0]+0.5*par)+(emit?m.source_plus:0.);
+    const double minus=m.transmission_minus*(0.5*incident[0]-0.5*par)+(emit?m.source_minus:0.);
+    Vec3 perp{};
+    for(int i=0;i<3;++i)perp[i]=p[i]-par*m.axis[i];
+    const auto rotated=cross3(m.axis,perp);
+    Vec4 result{plus+minus,0,0,0};
+    for(int i=0;i<3;++i)
+        result[i+1]=(plus-minus)*m.axis[i]+m.perp_cos*perp[i]+m.perp_sin*rotated[i]+(emit?m.source_perp[i]:0.);
+    return result;
+}
+StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,double f) {
+    ModalStokesStep m;
+    const Vec3 dich{c.alpha[1],c.alpha[2],c.alpha[3]};
+    const Vec3 j{c.j[1],c.j[2],c.j[3]};
+    if(d>0.) for(int i=0;i<3;++i)m.axis[i]=dich[i]/d;
+    else if(f>0.) for(int i=0;i<3;++i)m.axis[i]=c.rho[i]/f;
+    else m.axis={1.,0.,0.};
+    const double tau=checked_product(c.alpha[0],path);
+    const double dt=checked_product(d,path),angle=checked_product(f,path);
+    if(std::abs(angle)>1e8) throw std::runtime_error("Faraday phase exceeds verified numerical domain");
+    const auto plus=modes(tau+dt),minus=modes(tau-dt);
+    m.transmission_plus=plus.transmission;m.transmission_minus=minus.transmission;
+    const double jpar=dot3(j,m.axis);
+    m.source_plus=checked_product(checked_product(0.5*c.j[0]+0.5*jpar,path),plus.source_path);
+    m.source_minus=checked_product(checked_product(0.5*c.j[0]-0.5*jpar,path),minus.source_path);
+    const double decay=std::exp(-tau);
+    m.perp_cos=decay*std::cos(angle);m.perp_sin=decay*std::sin(angle);
+    std::complex<double> integrated;
+    const std::complex<double> z{-tau,angle};
+    if(std::abs(z)<1e-4){
+        integrated=1.;
+        std::complex<double> term=1.;
+        for (int i=1;i<=12;++i) {term*=z/static_cast<double>(i+1);integrated+=term;}
+    } else {
+        // exp(z)-1 with cancellation-resistant real component.
+        const double hs=std::sin(angle/2);
+        integrated=std::complex<double>{std::expm1(-tau)*std::cos(angle)-2*hs*hs,
+            decay*std::sin(angle)}/z;
+    }
+    Vec3 jp{};for(int i=0;i<3;++i)jp[i]=j[i]-jpar*m.axis[i];
+    const auto cross=cross3(m.axis,jp);
+    for(int i=0;i<3;++i)m.source_perp[i]=checked_product(integrated.real()*jp[i]+integrated.imag()*cross[i],path);
+    StokesStep result;
+    result.modal=m;
+    result.emission=modal_action(m,{},true);
+    for(int j=0;j<4;++j){
+        Vec4 unit{};unit[j]=1;
+        const auto output=modal_action(m,unit,false);
+        for(int i=0;i<4;++i)result.attenuation[i][j]=output[i];
+    }
+    return result;
+}
+
 }  // namespace
 
 bool in_stokes_cone(const Vec4& stokes, double relative_tolerance) {
@@ -104,6 +177,14 @@ bool in_stokes_cone(const Vec4& stokes, double relative_tolerance) {
 StokesStep polarized_step(const PolarizedCoefficients& c, double path,
                           PolarizedDomain domain) {
     validate(c, path, domain);
+    const double d=std::hypot(c.alpha[1],c.alpha[2],c.alpha[3]);
+    const double f=std::hypot(c.rho[0],c.rho[1],c.rho[2]);
+    if (d==0. || f==0.) return commuting_step(c,path,d,f);
+    // Noncommuting propagation retains the dense exponential path. Bound
+    // attenuation conditioning and squaring error instead of accepting
+    // arbitrary depths with a potentially cancelled polarization mode.
+    if (checked_product(d,path)>12. || checked_product(f,path)>1e4)
+        throw std::runtime_error("noncommuting polarized depth exceeds verified numerical domain");
     // Augmented matrix [ -K*path, j*path ; 0, 0 ]; normalization of the
     // source column does not alter attenuation or the physical error scale.
     Mat5 a{};
@@ -135,6 +216,11 @@ StokesStep polarized_step(const PolarizedCoefficients& c, double path,
 
 Vec4 apply_stokes_step(const StokesStep& step, const Vec4& incident) {
     require_finite_vector(incident);
+    if(step.modal) {
+        const auto result=modal_action(*step.modal,incident,true);
+        for(double v:result) if(!std::isfinite(v)) throw std::runtime_error("nonfinite emergent Stokes vector");
+        return result;
+    }
     Vec4 result = matvec(step.attenuation, incident);
     for (int i = 0; i < 4; ++i) {
         result[i] += step.emission[i];
