@@ -34,3 +34,13 @@ from the slab verification.
 ## Polarization screen transport
 
 The two screen vectors are transported alongside the null Hamiltonian ray in Cartesian Kerr-Schild coordinates using the Levi-Civita connection. The observer-to-source traversal reverses the affine derivative, not the physical photon momentum. The e1 axis is the observer's projected azimuthal axis and e2 completes a right-handed screen with the photon propagation direction. A fluid-frame gauge transform adds only a multiple of the null momentum. It changes neither the physical polarization nor the screen orientation. No intermediate renormalization or hidden rotation is performed; excessive Gram or momentum orthogonality drift is an explicit failure. This is finite affine transport, not a claim of an asymptotic polarization tail.
+
+## Thermal polarized coefficient fit (provisional)
+
+This explicitly named fit uses [Marszewski et al. 2021](https://arxiv.org/abs/2108.10359), Eqs. 30-37. It preserves GRITE's strict scalar Stokes-I route, uses the published ratios for Q/I and V/I, enforces Kirchhoff's law by the same scalar normalization, and computes both Faraday terms with separate modified-Bessel factors. The provisional engineering domain is 3 <= theta_e <= 100, 100 <= nu/nu_c <= 1e6, sin(pitch) >= 0.3 and nu/nu_p >= 100, inside the weakly dispersive, thermal regime. This is a guard, **not a new independently validated accuracy region**. Out-of-domain nonvacuum cells fail explicitly; zero density or field is the zero-coefficient limit. No cold fallback or nonthermal model is substituted.
+
+The IEEE/IAU circular sign follows the positive V fit for positive signed cos(pitch), consistent with the authors' explicitly corrected [numerical harmonic integrand](https://github.com/AFD-Illinois/symphony/blob/a869c6bc2ee31ce5e211f8d201523c6c8f0c87c9/src/integrator/integrands.c). The minus sign printed in Appendix A2 conflicts with that implementation and the paper's Eq. 30; this is documented in issue #28, not inferred from image orientation. The fit basis e1 is along the magnetic projection (hence negative Q emissivity); coefficients rotate once into the transported screen.
+
+Independent SciPy evaluation of the published fit is distinct from numerical magnetobremsstrahlung and susceptibility-integral verification. An unresolved physics accuracy/domain check remains open as #28; the CLI identifies the coefficient model as provisional.
+
+    grite polarized-coefficients --nu-hz 2.3e11 --n-e 1e5 --theta-e 10 --b-gauss 30 --cos-pitch 0.5

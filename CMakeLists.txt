@@ -39,6 +39,7 @@ add_library(simularity_core STATIC
     src/transfer.cpp
     src/polarized_transfer.cpp
     src/polarization_transport.cpp
+    src/polarized_synchrotron.cpp
     src/sky.cpp
 )
 add_library(GRITE::core ALIAS simularity_core)
@@ -90,6 +91,10 @@ if(GRITE_BUILD_TESTS)
     add_executable(simularity_disc_tests tests/test_disc.cpp)
     target_link_libraries(simularity_disc_tests PRIVATE simularity_core)
     add_test(NAME simularity_disc_tests COMMAND simularity_disc_tests)
+
+    add_executable(grite_polarized_synchrotron_tests tests/test_polarized_synchrotron.cpp)
+    target_link_libraries(grite_polarized_synchrotron_tests PRIVATE simularity_core)
+    add_test(NAME grite_polarized_synchrotron_tests COMMAND grite_polarized_synchrotron_tests)
 
     add_executable(grite_polarization_transport_tests tests/test_polarization_transport.cpp)
     target_link_libraries(grite_polarization_transport_tests PRIVATE simularity_core)

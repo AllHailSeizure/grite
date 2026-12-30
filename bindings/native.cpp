@@ -22,6 +22,7 @@
 #include "simularity/transfer.hpp"
 #include "simularity/polarized_transfer.hpp"
 #include "simularity/polarization_transport.hpp"
+#include "simularity/polarized_synchrotron.hpp"
 #include "simularity/worldline.hpp"
 
 #include <pybind11/numpy.h>
@@ -589,6 +590,10 @@ py::dict constants_to_dict(const CartesianConstants& c) {
 }  // namespace
 
 PYBIND11_MODULE(_native, m) {
+    m.def("polarized_thermal_fit", [](double nu,double ne,double theta,double b,double cosine){
+        const auto c=polarized_thermal_fit(nu,ne,theta,b,cosine);
+        return py::make_tuple(c.j,c.alpha,c.rho);
+    });
     m.def("transport_polarization", [](double mass,double spin,double r,double theta,double phi,const Vec3& look,double length,double rtol,double atol){
         const auto camera=CartesianObserver::from_bl(mass,spin,r,theta,phi);
         const auto state=launch_polarized_ray(camera,look);

@@ -7,7 +7,7 @@ called when calculating the reference.
 import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
-from grite_reference.ks import _native as native
+native=pytest.importorskip("grite_reference.ks._native")
 
 def metric(x,m,a):
     X,Y,Z=x

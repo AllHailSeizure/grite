@@ -11,6 +11,7 @@
 #include <simularity/trace.hpp>
 #include <simularity/transfer.hpp>
 #include <simularity/polarized_transfer.hpp>
+#include <simularity/polarized_synchrotron.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -59,6 +60,7 @@ Usage:
                     [--observer static|zamo|infall|prograde|retrograde]
                     [--pointing outward|inward OR --dx X --dy Y --dz Z]
                     [--rtol R --atol A --lam-max L --nfev-max N]
+  grite polarized-coefficients --nu-hz F --n-e N --theta-e T --b-gauss B --cos-pitch C
   grite polarized-slab --j-i J --alpha-i A --path-cm L [--j-q --j-u --j-v --alpha-q --alpha-u --alpha-v --rho-q --rho-u --rho-v --incident-i --incident-q --incident-u --incident-v --domain passive|formal-benchmark]
   grite slab --j-nu J --alpha-nu A --nu-hz F --path-cm L [--tau-cut T --steps N]
   grite gold --test 1..5 --size N [--camera-radius-m R --fov-m F --workers W]
@@ -288,6 +290,24 @@ int trace_command(Arguments& args, std::ostream& out, bool history = false) {
     }
     return success ? 0 : 3;
 }
+
+int polarized_coefficients_command(Arguments& args,std::ostream& out){
+    const double nu=args.number("--nu-hz"),ne=args.number("--n-e"),
+        theta=args.number("--theta-e"),b=args.number("--b-gauss"),cosine=args.number("--cos-pitch");
+    args.finish();
+    const auto c=polarized_thermal_fit(nu,ne,theta,b,cosine);
+    const auto array=[&out](const auto& values){
+        out << '[';
+        for(size_t i=0;i<values.size();++i){if(i)out<<',';json_number(out,values[i]);}
+        out<<']';
+    };
+    header(out,"polarized-coefficients");
+    out<<",\"input\":{\"nu_hz\":"<<nu<<",\"n_e_cm_inv3\":"<<ne<<",\"theta_e\":"<<theta
+       <<",\"b_gauss\":"<<b<<",\"cos_pitch\":"<<cosine<<"},\"model\":\"published_fit_provisional\",\"j_nu_cgs\":";
+    array(c.j);out<<",\"alpha_cm_inv\":";array(c.alpha);out<<",\"rho_cm_inv\":";array(c.rho);out<<"}\n";
+    return 0;
+}
+
 
 int polarized_slab_command(Arguments& args, std::ostream& out) {
     PolarizedCoefficients c;
@@ -781,7 +801,7 @@ int main(int argc, char** argv) {
     }
     std::string_view cmd = argv[1];
     if (argc == 3 && std::string_view(argv[2]) == "--help" &&
-        (cmd == "run" || cmd == "trace" || cmd == "polarized-slab" || cmd == "slab" || cmd == "gold" || cmd == "geometry" || cmd == "observer" || cmd == "trace-history" || cmd == "trace-batch" || cmd == "disc" || cmd == "riaf" || cmd == "jet" || cmd == "grmhd")) {
+        (cmd == "run" || cmd == "trace" || cmd == "polarized-coefficients" || cmd == "polarized-slab" || cmd == "slab" || cmd == "gold" || cmd == "geometry" || cmd == "observer" || cmd == "trace-history" || cmd == "trace-batch" || cmd == "disc" || cmd == "riaf" || cmd == "jet" || cmd == "grmhd")) {
         std::cout << help;
         return 0;
     }
@@ -795,6 +815,7 @@ int main(int argc, char** argv) {
         }
         Arguments args = run ? Arguments(run->arguments) : Arguments(argc, argv);
         if (cmd == "trace") return trace_command(args, std::cout);
+        if (cmd == "polarized-coefficients") return polarized_coefficients_command(args,std::cout);
         if (cmd == "polarized-slab") return polarized_slab_command(args, std::cout);
         if (cmd == "slab") return slab_command(args, std::cout);
         if (cmd == "gold") return gold_command(args, std::cout);
