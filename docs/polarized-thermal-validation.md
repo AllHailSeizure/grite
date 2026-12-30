@@ -78,3 +78,59 @@ not encounter the excluded low-X region.
 Issue #28 remains open for a validated error budget/full domain and
 replacement of the problematic fit. Cold/high-harmonic material is not
 accepted by relaxing the existing strict scalar or new polarized guards.
+
+
+## Extended predeclared sampled verification
+
+The 159-state direct-integral design samples theta={3,5,10,20,50,100},
+harmonics={100,300,1000,3000,10000,30000,100000,300000,1000000}, and
+positive cos(pitch)={.1,.5,.8,.95}, retaining X>=20. Three independent
+cutoff/contour variants: no warnings/failures, worst sampled numerical
+variation 1.78425e-10, no Q or V sign disagreement.
+Maximum published-fit relative errors: Q 6.02083%, V 2.98816%.
+
+A separate 128-state signed-pitch held-out grid, NumPy RNG seed 20261230,
+uses 64 random log temperatures/harmonics with allowed signed pitch and
+64 independently randomized states concentrated at X=20–25. Initially
+127/128 converged to the predeclared reference-variation control of 1e-6;
+the one longer-tail state (theta6.559408, harmonic7634.234692,
+cos.913292, X1960.322224) had 1.05924e-5 cutoff sensitivity. That original
+result remains in the fixture; extended cutoffs 20000/40000 using
+three contour angles reduced variation to 3.13150e-12. No sign errors
+remain in 287 grid/held-out states. Held-out maximum fit errors Q 5.92292%,
+V 3.06299%. This is sampled evidence, not a certified uniform bound.
+
+Direct compiled Symphony j_nu and alpha_nu (chi_method=20) tests:
+B30 G, ne1 cm^-3, Stokes I/Q/V identifiers 15/16/18, six predeclared states
+spanning allowed temperatures, harmonics and signed pitches, all 36 direct
+calculations successful, no timeouts. Independent j/alpha with Planck
+Kirchhoff relation agrees to <=3.639e-9 relative. Source fit fractions
+Q/I and V/I varied from the numeric results by up to 10.5601% and
+1.16538%. Absolute native coefficients use the independent strict scalar
+Stokes-I model times the published polarization fractions.
+
+Actual installed Windows artifact from d644e35 source merge-test
+eba7c078e63d4ea38333733873fedbd72ef1a50d, archive SHA256
+872f492190dd4fb2474675e3c70d60ce2e92fa9c937f1b44318056af3ffc12b0,
+ran all 287 extended Faraday states using actual native
+polarized-coefficients command. No rejected states or sign discrepancies,
+maximum errors Q 6.020774%, V 3.062934%. Six additional direct-emission
+comparison states (theta, harmonic, signed cosine):
+(3,100,.1), (5,100,-.5), (10,500,.8), (20,3000,-.5),
+(50,30000,.5), (100,1000000,.95).
+Actual maximum Stokes I/Q/V emissivity error 3.767285%, 12.185544%,
+2.992009%; absorptivity 3.767407%, 12.185677%, 2.992130%.
+The existing harmonic-probe 15% tolerance was established before these
+additional six states; all six meet it. No Faraday accuracy threshold
+selected after the numerical results.
+
+Reproduction tools: `validation/tools/faraday_grid.py`,
+`faraday_holdout.py`, `emissivity_grid.py`, `emissivity_probe.py`.
+Set SYMPHONY_REFERENCE_LIB to the compiled library from the same pinned
+unmodified public Symphony source described above. JSONL direct integrals
+and native actual run report are under `validation/python/fixtures`,
+including the original and refined held-out state. The native regression
+checks the same previously established sampled 15% emission tolerance and
+signed Faraday agreement, rather than claiming every point is accurate to
+the observed maximum. Full-domain certified bounds, cold/high-harmonic
+support required for SANE and other media, and nonthermal models remain open.

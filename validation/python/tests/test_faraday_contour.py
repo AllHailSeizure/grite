@@ -43,3 +43,45 @@ def test_native_admitted_probe_signs_and_guard():
         assert np.sign(rho[2]) == np.sign(row["reference"][1])
         # Do not convert the observed fit residuals into a passing error
         # tolerance after seeing the data. The full-domain issue stays open.
+
+def test_extended_independent_reference_controls():
+    fixtures=ROOT / "validation/python/fixtures"
+    grid=[json.loads(line) for line in (fixtures/"faraday-grid.jsonl").read_text().splitlines()]
+    holdout=[json.loads(line) for line in (fixtures/"faraday-holdout.jsonl").read_text().splitlines()]
+    refinement=json.loads((fixtures/"faraday-holdout-refinement.json").read_text())
+    assert len(grid)==159 and len(holdout)==128
+    failed_initial=[row for row in holdout if row["max_relative_run_change"]>=1e-6]
+    assert len(failed_initial)==1 and failed_initial[0]==refinement["original"]
+    assert refinement["max_relative_run_change"]<1e-8
+    for row in grid+holdout:
+        ref=refinement["reference"] if row==refinement["original"] else row["reference"]
+        assert not row["warnings"]
+        assert row["X"]>=20
+        assert np.all(np.sign(ref)==np.sign(row["fit"]))
+    # Recompute the initially nonconvergent point at the refined cutoff,
+    # rather than silently dropping it or claiming the short run passed.
+    row=refinement["original"]
+    actual=reference.pair(row["theta"],row["ratio"],row["cosine"],.1,40000)
+    np.testing.assert_allclose(actual[:2],refinement["reference"],rtol=1e-7,atol=0)
+
+
+def test_native_grid_and_direct_emission_probes():
+    native=pytest.importorskip("grite_reference.ks._native")
+    fixtures=ROOT / "validation/python/fixtures"
+    report=json.loads((fixtures/"native-extended-coefficients.json").read_text())
+    assert len(report["faraday"])==287 and len(report["emissivity"])==6
+    e, me, c = 4.80320425e-10,9.1093837015e-28,2.99792458e10
+    nc=e*30/(2*np.pi*me*c)
+    for row in report["faraday"]:
+        _,_,rho=native.polarized_thermal_fit(row["ratio"]*nc,1.,row["theta"],30.,row["cosine"])
+        current=np.asarray(rho)[[0,2]]
+        assert np.all(np.sign(current)==np.sign(row["reference"]))
+        # Numerical reproduction of the observed native fit evaluation;
+        # this is not a post-hoc physical accuracy tolerance.
+        np.testing.assert_allclose(current,row["native"],rtol=1e-10,atol=0)
+    for row in report["emissivity"]:
+        j,alpha,_=native.polarized_thermal_fit(row["ratio"]*nc,1.,row["theta"],30.,row["cosine"])
+        # Apply the already-established 15% independent harmonic-probe
+        # tolerance from test_polarized_synchrotron.py to these new states.
+        np.testing.assert_allclose(np.asarray(j)[[0,1,3]],row["j_reference"],rtol=.15,atol=0)
+        np.testing.assert_allclose(np.asarray(alpha)[[0,1,3]],row["alpha_reference"],rtol=.15,atol=0)
