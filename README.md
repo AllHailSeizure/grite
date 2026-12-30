@@ -40,13 +40,49 @@ grite slab --j-nu 1e-18 --alpha-nu 4e-14 --nu-hz 2.3e11 --path-cm 1e11 --steps 4
 grite gold --test 1 --size 2 --workers 1
 ```
 
-Use the executable in the CMake install prefix's `bin/` directory (on Windows append `.exe`). `--help` lists all options; trace accepts finite geometric parameters in G=c=1 units, theta/phi in degrees and either a cardinal local pointing or three finite nonzero direction components. The CLI is a subset of the native API, not a restriction on what downstream C++ clients can do (e.g. arbitrary tetrads, custom transfer media, and snapshot grids remain library interfaces).
+Use the executable in the CMake install prefix's `bin/` directory (on Windows append `.exe`). `--help` lists all options; trace accepts finite geometric parameters in G=c=1 units, theta/phi in degrees and either a cardinal local pointing or three finite nonzero direction components. The CLI is a subset of the native API, not a restriction on what downstream C++ clients can do (arbitrary tetrads, custom media, coefficient callbacks and raw native grid views remain library interfaces).
 
 Each numerical invocation prints one JSON object, schema version 1, with engine version, explicitly supplied source revision (or unknown), inputs and output. Trace includes classification, shifted frequency ratio, optional sky angles in radians, invariants and diagnostics; inapplicable fields are JSON null. An unresolved/invalid result is marked `resolved: false` with exit 3 rather than an invented direction. A physically captured ray is distinct from an integration failure. The slab returns invariant intensity `I_nu / nu^3` and optical depth, with explicit optical-depth cutoff status.
 
 Gold runs use the existing analytic benchmark medium, camera and scale constants; the requested grid size is mandatory and never silently reduced. Incident `I_nu` in cgs per Hz per sr, dimensionless optical depth, and the native termination status per pixel are returned as flattened row-major arrays with shape [height,width], alpha increasing and beta decreasing. Camera radius and field span are in M units (geometric mass 1). The raw data are not integrated fluxes, simulated detector outputs, or evidence of astrophysical accretion evolution. The example is a small engine-level verification run, not the published production-resolution benchmark. File decoding, WCS/instrument calibration and comparisons remain the consumer's responsibility.
 
 Exit 0 means the requested operation completed, exit 2 means invalid input/unsupported CLI option, exit 3 means numerical failure. An error is reported to stderr; no partial Gold image is emitted if a ray failed. The CLI test exercises the analytic Schwarzschild and slab cases, strict cutoff, a small Gold grid, thread consistency and malformed arguments. The release pipeline also exercises the installed executable after relocating its prefix.
+
+### Geometry, observer and image commands
+
+```sh
+grite geometry --x 10 --y 0 --z 0 --mass 1 --a 0.5
+grite observer --r 10 --theta-deg 70 --a 0.5
+grite trace-history --r 10 --pointing outward
+grite trace-batch --r 10 --directions directions.txt --workers 2
+grite disc --r 10 --r-out 30 --pointing inward
+grite riaf --size 2 --r-g-cm 1e14 --nu-hz 2.3e11 --camera-radius-m 100 --fov-m 20
+grite jet --size 4 --r-g-cm 1e14 --nu-hz 2.3e11 --camera-radius-m 100 --fov-m 40 --r-max 50 --a 0.5 --theta-deg 70 --kappa 4
+grite grmhd --snapshot snapshot.txt --size 2 --nu-hz 2.3e11 --camera-radius-m 100 --fov-m 20
+```
+
+Geometry returns covariant and inverse Cartesian Kerr-Schild metric matrices in (T,x,y,z) order. Observer returns the Cartesian KS event, contravariant four-velocity, and tetrad rows. History adds finite accepted states to the trace schema (affine parameter, T,x,y,z,p_T,p_x,p_y,p_z); the compactified asymptotic tail is explicitly unsampled. Batch reads a plain text file with exactly three finite local direction components per line (no headers/comments), normalizes each nonzero direction and preserves input order. It returns per-ray status, frequency ratio and optional sky angles; an unresolved ray makes the command exit 3, without misclassifying capture. Disc returns native thin-disc hit/miss and status, radius, azimuth, g, g_inf and emission cosine; numerical failures exit 3.
+
+RIAF and jet use M=1 uncharged geometry, explicit physical gravitational radius in cm and frequency in Hz. The jet requires an explicit kappa; RIAF uses the strict thermal path. Both use existing native plasma model defaults except for explicitly supplied options, echoed in JSON. Camera radius, FOV, model lengths and horizon gap are in M. Explicit image affine limits must be at least four times the camera radius (the native minimum); smaller limits are rejected rather than silently changed. Density scales are cm^-3, magnetic scales gauss, theta_e dimensionless. Image commands are limited to 2048 square and 256 workers, require camera outside emitting region and reject unresolved pixels without a partial image. They do not predict a dynamical flow, calculate detector flux or normalize displayed brightness.
+
+### GRITE-SNAPSHOT-1 portable snapshot contract
+
+UTF-8/ASCII whitespace-delimited decimal numbers in the following exact order (line breaks illustrative; comments not allowed). No HDF5/NumPy dependency:
+
+```text
+GRITE-SNAPSHOT-1
+mks 0.5 0.3 0 0.82 14 0.5
+6200000000 1.672e26
+2 2 2
+0.4054651081081644 0 0
+1.295133582722913 0.5 3.141592653589793
+1.5 20 1.3333333333333333
+<8 primitive values per cell, 8 cells in this example>
+```
+
+The coordinate row contains system (mks or fmks), dimensionless spin, hslope, r0, poly_xt, poly_alpha and mks_smooth. The scale row is black-hole mass in solar masses and density-unit mass in grams. Then n1,n2,n3, lower native grid coordinates, positive spacings, inner/outer radii in M and gas gamma. Radial endpoints must agree with the coordinate mapping; azimuth must cover 0 to 2pi. Eight finite native primitive values per cell, ordered rho, internal energy, U1,U2,U3,B1,B2,B3 (code units), with nonnegative density and energy. Flatten in i,j,k,primitive C order (primitive varies fastest); coordinates are cell-centered. Exactly 8*n1*n2*n3 values, maximum 50 million values, with no trailing fields. Truncation, malformed values, wrong shape or inconsistent grid bounds are errors. The sample above is a header illustration, not an executable dataset.
+
+The command constructs the existing native owned grid and strict thermal GRMHD medium; supported heating controls are listed by --help. It derives physical r_g from the supplied mass. Sheath-specific and nonthermal snapshot model options remain library interfaces. Supply and archive the original snapshot checksum yourself; the output includes the source path and parsed metadata but not file bytes. An external HDF5 converter must preserve code units, coordinate metadata and primitive order, not invent or rescale data. Unsupported cold thermal regimes still fail. No claim of observational validation follows from a synthetic grid CLI check.
 
 ## Native API inventory and contracts
 

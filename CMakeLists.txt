@@ -121,8 +121,10 @@ if(GRITE_BUILD_CLI)
     set_target_properties(grite_cli PROPERTIES OUTPUT_NAME grite)
     target_link_libraries(grite_cli PRIVATE GRITE::core)
     if(GRITE_BUILD_TESTS)
+        add_executable(grite_cli_reference tests/cli_reference.cpp)
+        target_link_libraries(grite_cli_reference PRIVATE simularity_core)
         add_test(NAME grite_cli_tests COMMAND "${CMAKE_COMMAND}"
-            "-DGRITE_EXE=$<TARGET_FILE:grite_cli>" "-DGRITE_EXPECTED_REVISION=${GRITE_SOURCE_REVISION}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_smoke.cmake")
+            "-DGRITE_EXE=$<TARGET_FILE:grite_cli>" "-DGRITE_REFERENCE=$<TARGET_FILE:grite_cli_reference>" "-DGRITE_EXPECTED_REVISION=${GRITE_SOURCE_REVISION}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_smoke.cmake")
     endif()
 endif()
 
