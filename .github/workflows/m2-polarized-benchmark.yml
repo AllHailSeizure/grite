@@ -1,0 +1,78 @@
+name: M2 independent polarized reference
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'validation/polarized_benchmark/**'
+      - '.github/workflows/m2-polarized-benchmark.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  ipole:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: "4"
+      OPENBLAS_NUM_THREADS: "1"
+      IPOLE_REVISION: 7f7a482cf91125aeeeb9c431485bba680e8941d7
+      DUMP_SHA256: c2d1dfdc8c92320ec77d22953f55c2b5d71b685496f5199c73a1280f20a0d537
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: AFD-Illinois/ipole
+          ref: 7f7a482cf91125aeeeb9c431485bba680e8941d7
+          path: build/ipole
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build reference tools
+        run: |
+          set -euo pipefail
+          mkdir -p build/polarized-reference
+          git rev-parse HEAD > build/polarized-reference/grite-revision.txt
+          git -C build/ipole rev-parse HEAD > build/polarized-reference/ipole-revision.txt
+          test "$(cat build/polarized-reference/ipole-revision.txt)" = "$IPOLE_REVISION"
+          sudo apt-get update -q
+          sudo apt-get install -y libhdf5-dev libgsl-dev
+          python -m pip install numpy scipy h5py
+          python -m pip freeze > build/polarized-reference/python-versions.txt
+          gcc --version > build/polarized-reference/compiler.txt
+      - name: Thin-disk polarized reference (80 squared)
+        run: |
+          set -euo pipefail
+          out="$PWD/build/polarized-reference"
+          make -C build/ipole -j4 MODEL=thin_disk 2>&1 | tee "$out/thin-disk-build.log"
+          sha256sum build/ipole/ipole > "$out/thin-disk-binary.sha256"
+          cd build/ipole/model/thin_disk
+          ../../ipole -par example.par --outfile="$out/thin-disk.h5" --nx=80 --ny=80 --nx_min=80 --ny_min=80 --eps=.01 --qu_conv=0 --xoff=.01 --yoff=0 --maxnstep=50000 2>&1 | tee "$out/thin-disk-run.log"
+          cd "$GITHUB_WORKSPACE"
+          python validation/polarized_benchmark/summarize_ipole.py "$out/thin-disk.h5" --source thin-disk
+      - name: Recover original benchmark dump
+        run: |
+          set -euo pipefail
+          curl --location --fail --retry 2 --max-time 900 'https://dataverse.harvard.edu/api/access/datafile/12137142?format=original' -o build/sane.h5
+          echo "$DUMP_SHA256  build/sane.h5" | sha256sum -c -
+          test "$(wc -c < build/sane.h5)" = 302010648
+      - name: SANE polarized reference (160 squared)
+        run: |
+          set -euo pipefail
+          out="$PWD/build/polarized-reference"
+          make -C build/ipole clean
+          make -C build/ipole -j4 MODEL=iharm 2>&1 | tee "$out/sane-build.log"
+          sha256sum build/ipole/ipole > "$out/sane-binary.sha256"
+          ./build/ipole/ipole --dump="$PWD/build/sane.h5" --outfile="$out/sane.h5" --nx=160 --ny=160 --nx_min=160 --ny_min=160 --rcam=10000 --thetacam=163 --phicam=0 --fovx_dsource=160 --fovy_dsource=160 --dsource=16900000 --freqcgs=230e9 --MBH=6.2e9 --M_unit=1.672e26 --trat_small=3 --trat_large=3 --sigma_cut=1 --sigma_cut_high=-1 --eps=.01 --maxnstep=50000 --xoff=.01 --yoff=0 --counterjet=0 --qu_conv=0 --emission_type=4 2>&1 | tee "$out/sane-run.log"
+          python validation/polarized_benchmark/summarize_ipole.py "$out/sane.h5" --source sane
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m2-polarized-ipole-reference
+          path: build/polarized-reference/
+          retention-days: 30
+          if-no-files-found: error
