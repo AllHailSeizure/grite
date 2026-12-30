@@ -31,8 +31,8 @@ Q=.00910484, U=.02883295; relative V is undefined because V is zero.
 Native step-convergence L2 / fine I: I=1.0844e-11, Q=1.4502e-13,
 U=1.6513e-13, V=0. The workflow checks a numerical regression
 convergence bound of 1e-6 but does not impose a post-hoc reference-fit
-pass threshold. The raw data and frozen numerical report are retained
-in the CI artifact and `validation/polarized_benchmark/thin-disc-comparison-80.json`.
+pass threshold. Future comparison CI runs retain raw data in their artifacts. The actual
+Windows run's raw hashes and frozen numerical report are in `validation/polarized_benchmark/thin-disc-comparison-80.json`.
 
 Coordinate mapping is determined from ipole's pinned model_geodesics.c
 and model_tetrads.c, not a visually selected flip: (i,j,Stokes) to
@@ -56,3 +56,57 @@ This is one cross-code verification case, **not** observational validation
 or evidence that the GRMHD coefficient domain is correct. The SANE
 benchmark, cold material, and full EHT polarized benchmark criteria
 remain unresolved in #28/#29/#30.
+
+
+## Independently rendered SANE snapshot (native match still blocked)
+
+The original public CC0 Harvard Dataverse archive (DOI 10.7910/DVN/XZECPF,
+file 12137142, 302010648 bytes) was recovered from the previously
+verified local source and transferred to the cloud computer. Exact
+recombined SHA256 c2d1dfdc8c92320ec77d22953f55c2b5d71b685496f5199c73a1280f20a0d537.
+The two failed external download CI runs remain failed; the independent
+calculation was successfully run using the exact recovered archive.
+
+Pinned unchanged ipole 7f7a482cf91125aeeeb9c431485bba680e8941d7,
+MODEL=iharm, GCC -std=gnu99 -O3 -march=native -mtune=native -flto
+-fopenmp -funroll-loops with Debian GSL/HDF5 development headers and
+runtime libgsl.so.28, libgslcblas.so.0, libhdf5_serial.so.310 and
+libhdf5_serial_hl.so.310. Binary SHA256
+c15336505973a125318cd02e699656df09c8d01699476398cb60a2e04210e934.
+Original MKS 288x128x128, t=4501.677840911209 M, a=.9375.
+
+The exact independently pinned benchmark parameters are specified by
+the M2 independent polarized reference workflow; 160x160 at 230 GHz,
+160 microarcseconds, rcam=10000 M, theta=163°, phi=0°, mass 6.2e9 M_sun,
+distance 16.9 Mpc, M_unit=1.672e26 g, Rlow=Rhigh=3, sigma_cut=1,
+sigma_cut_high=-1, eps=.01, maxnstep=50000, xoff=.01, yoff=0,
+counterjet=0, qu_conv=0, emission_type=4 (thermal Dexter).
+Four OpenMP threads, 109.099 s wall. Raw HDF5 output 1463040 bytes,
+SHA256 453daa73be42241dd2e26faa1a7e49e57b38dd0653c07386ca07f9957be2bcb9.
+The exact output was independently read, checked finite/nonnegative I
+and physical Stokes cone, and verified Ftot against summed Stokes I.
+
+| Quantity | pinned SANE ipole (raw) |
+|---|---:|
+| I flux Jy | 0.47999831859282144 |
+| Q flux Jy | -0.006548219260334896 |
+| U flux Jy | -0.0028077181921335043 |
+| V flux Jy | +0.0032066433466562934 |
+| Net LP % | 1.4843338819532832 |
+| Net CP % | +0.6680530373641709 |
+| Mean LP % | 61.25621115316704 |
+| EVPA deg (N=0) | -78.39575791638777 |
+
+The independent scalar-only flux was 0.504826 Jy. An explicitly declared
+zero-boundary Gaussian 20 microarcsecond calculation produces mean LP
+31.229605676722525%, which need not match a published blur convention.
+No beta2 without matched centering. Raw result and exact hash recorded
+in `validation/polarized_benchmark/sane-ipole-reference-160.json`.
+
+GRITE's currently admitted polarized coefficient domain still rejects
+the exact snapshot, including theta_e=1.7278750522345632 and harmonic
+1.1857810421850784e9 in the 2x2 native smoke attempt, before a complete
+image could be emitted. This is not a matched native SANE image, no
+zeroing or clipping unsupported states was used, and #28/#29/#30 stay
+open. The independent reference serves future cold/high-harmonic
+coefficient and image verification.

@@ -1,0 +1,34 @@
+{
+  "source": "sane",
+  "ipole_revision": "7f7a482cf91125aeeeb9c431485bba680e8941d7",
+  "output_file_sha256": "453daa73be42241dd2e26faa1a7e49e57b38dd0653c07386ca07f9957be2bcb9",
+  "native_shape_xy_stokes": [
+    160,
+    160,
+    4
+  ],
+  "evpa_zero": "N",
+  "fov_uas": 160.0,
+  "scale_Jy_per_intensity": 2.350438638182906,
+  "raw": {
+    "flux_Jy": 0.47999831859282144,
+    "net_linear_pct": 1.4843338819532832,
+    "net_circular_pct": 0.6680530373641709,
+    "mean_linear_pct": 61.25621115316704,
+    "net_evpa_deg": -78.39575791638777,
+    "summed_Q_Jy": -0.006548219260334896,
+    "summed_U_Jy": -0.0028077181921335043,
+    "summed_V_Jy": 0.0032066433466562934
+  },
+  "gaussian_20uas_zero_boundary": {
+    "flux_Jy": 0.4799576050157397,
+    "net_linear_pct": 1.4799436860248643,
+    "net_circular_pct": 0.6681089201858031,
+    "mean_linear_pct": 31.229605676722525,
+    "net_evpa_deg": -78.36051386941668,
+    "summed_Q_Jy": -0.0065248492702245295,
+    "summed_U_Jy": -0.0028072057055929522,
+    "summed_V_Jy": 0.0032066395722203005
+  },
+  "limits": "No beta2: requires separately matched image centering and annulus; no comparison or fit to GRITE."
+}
