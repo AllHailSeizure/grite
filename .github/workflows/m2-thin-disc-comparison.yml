@@ -1,0 +1,71 @@
+name: M2 native thin-disk comparison
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/polarized_disc.cpp'
+      - 'src/polarization_transport.cpp'
+      - 'validation/polarized_benchmark/compare_thin_disc.py'
+      - '.github/workflows/m2-thin-disc-comparison.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  thin-disc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: "4"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: AFD-Illinois/ipole
+          ref: 7f7a482cf91125aeeeb9c431485bba680e8941d7
+          path: build/ipole
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build independent and native executables
+        run: |
+          set -euo pipefail
+          mkdir -p build/thin-disc-comparison
+          git rev-parse HEAD > build/thin-disc-comparison/grite-revision.txt
+          test "$(git -C build/ipole rev-parse HEAD)" = 7f7a482cf91125aeeeb9c431485bba680e8941d7
+          python -m pip install numpy h5py
+          sudo apt-get update -q
+          sudo apt-get install -y libhdf5-dev libgsl-dev
+          make -C build/ipole MODEL=thin_disk CFLAGS_CUSTOM=-fcommon -j4
+          cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release -DGRITE_BUILD_TESTS=OFF -DGRITE_SOURCE_REVISION="$(git rev-parse HEAD)"
+          cmake --build build/native --parallel 4
+          sha256sum build/ipole/ipole build/native/grite > build/thin-disc-comparison/executable-hashes.txt
+      - name: Frozen polarized thin-disk comparison
+        run: |
+          set -euo pipefail
+          out="$PWD/build/thin-disc-comparison"
+          (
+            cd build/ipole/model/thin_disk
+            ../../ipole -par example.par --outfile="$out/ipole.h5" --nx=80 --ny=80 --nx_min=80 --ny_min=80 --eps=.01 --qu_conv=0 --xoff=.01 --yoff=0 --maxnstep=50000
+          ) 2>&1 | tee "$out/ipole.log"
+          build/native/grite polarized-thin-disc --size 80 --workers 4 --max-step 50 --rtol 1e-11 --atol 1e-13 > "$out/native-coarse.json"
+          build/native/grite polarized-thin-disc --size 80 --workers 4 --max-step 25 --rtol 5e-12 --atol 5e-14 > "$out/native-fine.json"
+          python validation/polarized_benchmark/compare_thin_disc.py "$out/native-coarse.json" "$out/native-fine.json" "$out/ipole.h5" | tee "$out/comparison.json"
+          # Numerical regression guard only, not a certified cross-code fit tolerance.
+          python - "$out/comparison.json" <<'PY'
+          import json, sys
+          report=json.load(open(sys.argv[1]))
+          assert max(report["coarse_to_fine_L2_over_I"]) < 1e-6, "native step convergence failed"
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m2-polarized-thin-disc-comparison
+          path: build/thin-disc-comparison/
+          retention-days: 30
+          if-no-files-found: error
