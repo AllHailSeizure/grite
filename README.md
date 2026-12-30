@@ -132,3 +132,7 @@ is not a release artifact.
 ## Optional independent reference verification
 
 See [validation/python/README.md](validation/python/README.md) for the high-precision reference, its development-only dependencies and standalone R1–R5 invocation. The optional parity suite also covers geometry, trajectories, sky, thin-disc and transfer models, and the migrated independent physics audit. There is no requirement to install Simularity to run GRITE.
+
+## Polarized slab (M2)
+
+See [the full-Stokes slab contract](docs/polarized-transfer.md) for constant-coefficient emission, absorption, Faraday rotation and conversion, including analytic benchmark conventions. This does not yet include polarized ray imaging.

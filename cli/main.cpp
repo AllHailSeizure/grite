@@ -9,6 +9,7 @@
 #include <simularity/gold2020.hpp>
 #include <simularity/trace.hpp>
 #include <simularity/transfer.hpp>
+#include <simularity/polarized_transfer.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -56,6 +57,7 @@ Usage:
                     [--observer static|zamo|infall|prograde|retrograde]
                     [--pointing outward|inward OR --dx X --dy Y --dz Z]
                     [--rtol R --atol A --lam-max L --nfev-max N]
+  grite polarized-slab --j-i J --alpha-i A --path-cm L [--j-q --j-u --j-v --alpha-q --alpha-u --alpha-v --rho-q --rho-u --rho-v --incident-i --incident-q --incident-u --incident-v --domain passive|formal-benchmark]
   grite slab --j-nu J --alpha-nu A --nu-hz F --path-cm L [--tau-cut T --steps N]
   grite gold --test 1..5 --size N [--camera-radius-m R --fov-m F --workers W]
                     [--tau-cut T --rtol R --atol A --n-sub N]
@@ -280,6 +282,37 @@ int trace_command(Arguments& args, std::ostream& out, bool history = false) {
     }
     return success ? 0 : 3;
 }
+
+int polarized_slab_command(Arguments& args, std::ostream& out) {
+    PolarizedCoefficients c;
+    c.j = {args.number("--j-i"),args.number("--j-q",0.0),args.number("--j-u",0.0),args.number("--j-v",0.0)};
+    c.alpha = {args.number("--alpha-i"),args.number("--alpha-q",0.0),args.number("--alpha-u",0.0),args.number("--alpha-v",0.0)};
+    c.rho = {args.number("--rho-q",0.0),args.number("--rho-u",0.0),args.number("--rho-v",0.0)};
+    const Vec4 incident{args.number("--incident-i",0.),args.number("--incident-q",0.),args.number("--incident-u",0.),args.number("--incident-v",0.)};
+    const double path = args.number("--path-cm");
+    const std::string domain = args.text("--domain", "passive");
+    if (domain != "passive" && domain != "formal-benchmark")
+        throw std::invalid_argument("domain must be passive or formal-benchmark");
+    args.finish();
+    const Vec4 result = integrate_polarized_slab(c,path,incident,
+        domain=="passive" ? PolarizedDomain::passive_physical : PolarizedDomain::formal_benchmark);
+    const auto array = [&out](const auto& values){
+        out << '[';
+        for (size_t i=0;i<values.size();++i) { if (i) out << ','; json_number(out,values[i]); }
+        out << ']';
+    };
+    header(out,"polarized-slab");
+    out << ",\"input\":{\"j\":"; array(c.j);
+    out << ",\"alpha\":"; array(c.alpha);
+    out << ",\"rho\":"; array(c.rho);
+    out << ",\"incident\":"; array(incident);
+    out << ",\"path_cm\":" << path << ",\"domain\":"; json_string(out,domain);
+    out << "},\"stokes_order\":[\"I\",\"Q\",\"U\",\"V\"],\"stokes_nu_cgs\":";
+    array(result);
+    out << "}\n";
+    return 0;
+}
+
 
 int slab_command(Arguments& args, std::ostream& out) {
     const double j = args.number("--j-nu"), alpha = args.number("--alpha-nu");
@@ -729,13 +762,14 @@ int main(int argc, char** argv) {
     }
     const std::string_view cmd = argv[1];
     if (argc == 3 && std::string_view(argv[2]) == "--help" &&
-        (cmd == "trace" || cmd == "slab" || cmd == "gold" || cmd == "geometry" || cmd == "observer" || cmd == "trace-history" || cmd == "trace-batch" || cmd == "disc" || cmd == "riaf" || cmd == "jet" || cmd == "grmhd")) {
+        (cmd == "trace" || cmd == "polarized-slab" || cmd == "slab" || cmd == "gold" || cmd == "geometry" || cmd == "observer" || cmd == "trace-history" || cmd == "trace-batch" || cmd == "disc" || cmd == "riaf" || cmd == "jet" || cmd == "grmhd")) {
         std::cout << help;
         return 0;
     }
     try {
         Arguments args(argc, argv);
         if (cmd == "trace") return trace_command(args, std::cout);
+        if (cmd == "polarized-slab") return polarized_slab_command(args, std::cout);
         if (cmd == "slab") return slab_command(args, std::cout);
         if (cmd == "gold") return gold_command(args, std::cout);
         if (cmd == "geometry") return geometry_command(args, std::cout);
