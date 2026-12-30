@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "engine": "GRITE",
+  "engine_version": "0.1.0",
+  "engine_revision": null,
+  "command": "gold",
+  "parameters": {
+    "test": 1,
+    "size": 2,
+    "camera-radius-m": 1000,
+    "fov-m": 30,
+    "workers": 1,
+    "tau-cut": 25,
+    "rtol": 1e-8,
+    "atol": 1e-10,
+    "n-sub": 1
+  },
+  "assets": {}
+}
+

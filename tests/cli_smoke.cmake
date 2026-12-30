@@ -263,3 +263,5 @@ endif()
 
 run_error(2 riaf --size 2 --r-g-cm 1e14 --nu-hz 2.3e11 --camera-radius-m 100 --fov-m 20 --lam-max 1)
 run_error(3 geometry --mass 1e-100 --x 1e-99 --y 0 --z 0)
+
+include("${CMAKE_CURRENT_LIST_DIR}/cli_runfile.cmake")
