@@ -1,0 +1,1725 @@
+{
+  "scope": "sampled pointwise path diagnostics, no interval certificate or native image",
+  "original_snapshot_sha256": "c2d1dfdc8c92320ec77d22953f55c2b5d71b685496f5199c73a1280f20a0d537",
+  "original_snapshot_bytes": 302010648,
+  "report_sha256": "b126b3a994b698e42a18fbd8f474f49d32595149c8124d02822a1b28dbad438c",
+  "raw_gzip_sha256": "20f7b4d65edd98dd1d97d7b081c9263a29a2aeee1d8ab0b708c388f5b56a92cb",
+  "refinement_sha256": "bf67adb5f315c229a81065c9b078cb1a2e84a5b481c499b074fa9a47d1a3edc0",
+  "camera": {
+    "radius_M": 10000.0,
+    "theta_deg": 163.0,
+    "fov_M": 44.17,
+    "nu_obs_hz": 230000000000.0,
+    "mass_msun": 6200000000.0,
+    "m_unit_g": 1.672e+26,
+    "Rhigh": 3,
+    "Rlow": 3,
+    "sigma_cut": 1.0,
+    "r_g_cm": 915535208440732.4,
+    "r_emit": 1000.0,
+    "r_stop": 1.3480852726768764
+  },
+  "reference_intensity_scale_cgs": 7.977191486874336e-06,
+  "fine_class_counts": {
+    "off_domain": 22961,
+    "admitted_provisional": 2163,
+    "declared_sigma_mask": 1641
+  },
+  "fine_overlapping_flags": {
+    "cold_theta": 19760,
+    "high_harmonic": 20649,
+    "axis_pitch": 11,
+    "hot_theta": 6
+  },
+  "overlapping_missing_bound_domains": {
+    "near_equator_abs_cosine_lt_.01": 305,
+    "ratio_outside": 484,
+    "near_axis_abs_cosine_gt_.99": 5,
+    "theta_outside": 6
+  },
+  "fine_raw_sample_total": 26765,
+  "rays": [
+    {
+      "name": "2x2_0_0",
+      "alpha_M": -11.0425,
+      "beta_M": 11.0425,
+      "geometry": {
+        "stop": "escape",
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "max_step": 8.0,
+        "nfev": 37829,
+        "steps": 2517,
+        "lam_end": 20004.300720581672,
+        "emitting_interval": [
+          9001.009763785603,
+          11003.281101527717
+        ],
+        "emitting_affine_length": 2002.2713377421132,
+        "roots": [
+          9001.009763785603,
+          11003.281101527717
+        ],
+        "minimum_radius_endpoints": 14.506555247244345,
+        "max_normalized_null_residual": 9.498147138105116e-12
+      },
+      "fine_counts": {
+        "off_domain": {
+          "count": 3856,
+          "affine_length": 1924.1849371387711,
+          "comoving_length_cm": 1.6209667137733489e+18,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_point_bound": {
+          "count": 3744,
+          "affine_length": 1868.6650591389505,
+          "comoving_length_cm": 1.5698701127691302e+18,
+          "unknown_comoving_affine": 0.0
+        },
+        "candidate_high_harmonic_point_bound": {
+          "count": 2799,
+          "affine_length": 1399.0491421609847,
+          "comoving_length_cm": 1.1420670336678938e+18,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_faraday_unresolved_despite_point_bound": {
+          "count": 945,
+          "affine_length": 469.61591697796507,
+          "comoving_length_cm": 4.27803079101233e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_bound_missing": {
+          "count": 112,
+          "affine_length": 55.51987799982109,
+          "comoving_length_cm": 5.1096601004219784e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_interval_bound_exceeds_mean_I": {
+          "count": 19,
+          "affine_length": 8.478122420383809,
+          "comoving_length_cm": 8246621441308701.0,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_interval_bound_tau_exceeds_one": {
+          "count": 17,
+          "affine_length": 7.586383527061118,
+          "comoving_length_cm": 7379666762035658.0,
+          "unknown_comoving_affine": 0.0
+        },
+        "admitted_provisional": {
+          "count": 89,
+          "affine_length": 42.64956844138639,
+          "comoving_length_cm": 5.220486557007662e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "declared_sigma_mask": {
+          "count": 74,
+          "affine_length": 35.43683216195497,
+          "comoving_length_cm": 8.444644205711978e+16,
+          "unknown_comoving_affine": 0.0
+        }
+      },
+      "sampled_candidate_signed_rho_V": 0.16104136822129342,
+      "studies": [
+        {
+          "sample_cap_M": 8.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 1.596057835755128,
+            "log_alpha_ds": 9.979039111257029
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -162.62263084885905,
+            "log_alpha_ds": -154.36229685327297
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.944996466024064e-06,
+            0.17067547914337086
+          ]
+        },
+        {
+          "sample_cap_M": 4.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 1.5960578357568642,
+            "log_alpha_ds": 9.979039111258691
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -162.62388606071033,
+            "log_alpha_ds": -154.36343121152743
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.6070976749931945e-06,
+            0.1542747379483991
+          ]
+        },
+        {
+          "sample_cap_M": 2.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 4.563640662899673,
+            "log_alpha_ds": 12.836053267674847
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -162.62704779490713,
+            "log_alpha_ds": -154.366547664861
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.7106923558722933e-06,
+            0.15949573592020258
+          ]
+        },
+        {
+          "sample_cap_M": 1.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 4.932543002327705,
+            "log_alpha_ds": 13.164384832880076
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -162.62605070557714,
+            "log_alpha_ds": -154.3655786506794
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.745882875267788e-06,
+            0.16104094444312111
+          ]
+        },
+        {
+          "sample_cap_M": 0.5,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 3.8550858267718295,
+            "log_alpha_ds": 12.08836489521342
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -162.62693709612728,
+            "log_alpha_ds": -154.36645184408295
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.7461363239009153e-06,
+            0.1610413682212934
+          ]
+        }
+      ],
+      "tight_geometry": {
+        "stop": "escape",
+        "rtol": 1e-12,
+        "atol": 1e-14,
+        "max_step": 4.0,
+        "nfev": 75488,
+        "steps": 5026,
+        "lam_end": 20004.30072048828,
+        "emitting_interval": [
+          9001.009763785578,
+          11003.28110151857
+        ],
+        "emitting_affine_length": 2002.2713377329928,
+        "roots": [
+          9001.009763785578,
+          11003.28110151857
+        ],
+        "minimum_radius_endpoints": 14.505762570681886,
+        "max_normalized_null_residual": 1.379847979452677e-13
+      },
+      "tight_geometry_fine_sample": {
+        "sampled_candidate_high_harmonic_point_bounds": {
+          "log_j_obs_ds": -162.62678841928266,
+          "log_alpha_ds": -154.36630608550615
+        },
+        "sampled_candidate_abs_faraday_asymptote": [
+          1.7485949463100835e-06,
+          0.16119659230309225
+        ]
+      }
+    },
+    {
+      "name": "2x2_0_1",
+      "alpha_M": 11.0425,
+      "beta_M": 11.0425,
+      "geometry": {
+        "stop": "escape",
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "max_step": 8.0,
+        "nfev": 37832,
+        "steps": 2518,
+        "lam_end": 20004.444009248433,
+        "emitting_interval": [
+          9001.009758879374,
+          11003.424408186207
+        ],
+        "emitting_affine_length": 2002.4146493068329,
+        "roots": [
+          9001.009758879374,
+          11003.424408186207
+        ],
+        "minimum_radius_endpoints": 14.444981799827506,
+        "max_normalized_null_residual": 9.555852156722877e-12
+      },
+      "fine_counts": {
+        "off_domain": {
+          "count": 3856,
+          "affine_length": 1924.93884468537,
+          "comoving_length_cm": 1.6249196178106929e+18,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_point_bound": {
+          "count": 3384,
+          "affine_length": 1688.9524148870887,
+          "comoving_length_cm": 1.4095005880668367e+18,
+          "unknown_comoving_affine": 0.0
+        },
+        "candidate_high_harmonic_point_bound": {
+          "count": 2550,
+          "affine_length": 1274.2390489012405,
+          "comoving_length_cm": 1.0269034008883437e+18,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_faraday_unresolved_despite_point_bound": {
+          "count": 834,
+          "affine_length": 414.7133659858489,
+          "comoving_length_cm": 3.825971871784932e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_bound_missing": {
+          "count": 472,
+          "affine_length": 235.98642979828116,
+          "comoving_length_cm": 2.154190297438556e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_interval_bound_exceeds_mean_I": {
+          "count": 17,
+          "affine_length": 7.810507401990861,
+          "comoving_length_cm": 8290975800330720.0,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_interval_bound_tau_exceeds_one": {
+          "count": 14,
+          "affine_length": 6.428409065117135,
+          "comoving_length_cm": 6849982918378423.0,
+          "unknown_comoving_affine": 0.0
+        },
+        "admitted_provisional": {
+          "count": 90,
+          "affine_length": 43.080570411148074,
+          "comoving_length_cm": 5.4996900455588264e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "declared_sigma_mask": {
+          "count": 72,
+          "affine_length": 34.39523421031544,
+          "comoving_length_cm": 8.684129518954334e+16,
+          "unknown_comoving_affine": 0.0
+        }
+      },
+      "sampled_candidate_signed_rho_V": 0.2194908247990111,
+      "studies": [
+        {
+          "sample_cap_M": 8.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -4.253256525377575,
+            "log_alpha_ds": 4.499453423014465
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -161.22903168015745,
+            "log_alpha_ds": -152.98190321096754
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.7574320225090253e-06,
+            0.22476192130791076
+          ]
+        },
+        {
+          "sample_cap_M": 4.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -4.253367805334063,
+            "log_alpha_ds": 4.4993756830828655
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -161.2688726707078,
+            "log_alpha_ds": -153.02128482019955
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.7375340257391751e-06,
+            0.22371899787661617
+          ]
+        },
+        {
+          "sample_cap_M": 2.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 3.5838756127436833,
+            "log_alpha_ds": 11.91646571308723
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -161.26451758019897,
+            "log_alpha_ds": -153.01703107351554
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.7581211127671885e-06,
+            0.22507966326705978
+          ]
+        },
+        {
+          "sample_cap_M": 1.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 3.558796888661361,
+            "log_alpha_ds": 11.901982130268314
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -161.26304546882992,
+            "log_alpha_ds": -153.01556557973942
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.7504097169230358e-06,
+            0.22470562539740768
+          ]
+        },
+        {
+          "sample_cap_M": 0.5,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 3.7451178989230782,
+            "log_alpha_ds": 12.073756610671598
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -161.2639531502828,
+            "log_alpha_ds": -153.01646007415135
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.7001865071067923e-06,
+            0.2194908247990113
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2x2_1_0",
+      "alpha_M": -11.0425,
+      "beta_M": -11.0425,
+      "geometry": {
+        "stop": "escape",
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "max_step": 8.0,
+        "nfev": 37871,
+        "steps": 2519,
+        "lam_end": 20004.302744326607,
+        "emitting_interval": [
+          9001.00976818258,
+          11003.282949041582
+        ],
+        "emitting_affine_length": 2002.2731808590033,
+        "roots": [
+          9001.00976818258,
+          11003.282949041582
+        ],
+        "minimum_radius_endpoints": 14.523120145172944,
+        "max_normalized_null_residual": 8.228313184130528e-12
+      },
+      "fine_counts": {
+        "off_domain": {
+          "count": 3218,
+          "affine_length": 1607.5019131074641,
+          "comoving_length_cm": 2.130106020980879e+18,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_point_bound": {
+          "count": 3074,
+          "affine_length": 1535.6002154396704,
+          "comoving_length_cm": 1.9887557954060014e+18,
+          "unknown_comoving_affine": 0.0
+        },
+        "candidate_high_harmonic_point_bound": {
+          "count": 1569,
+          "affine_length": 784.0096989982536,
+          "comoving_length_cm": 5.1936031848966784e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_faraday_unresolved_despite_point_bound": {
+          "count": 1505,
+          "affine_length": 751.5905164414169,
+          "comoving_length_cm": 1.4693954769163313e+18,
+          "unknown_comoving_affine": 0.0
+        },
+        "admitted_provisional": {
+          "count": 657,
+          "affine_length": 323.3209475650592,
+          "comoving_length_cm": 3.810481569385553e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "declared_sigma_mask": {
+          "count": 145,
+          "affine_length": 71.45032018647998,
+          "comoving_length_cm": 2.354419668145045e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_interval_bound_exceeds_mean_I": {
+          "count": 131,
+          "affine_length": 64.59051644141687,
+          "comoving_length_cm": 9.324197690431426e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_interval_bound_tau_exceeds_one": {
+          "count": 97,
+          "affine_length": 47.638673113393764,
+          "comoving_length_cm": 6.8789135879986504e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_bound_missing": {
+          "count": 144,
+          "affine_length": 71.90169766779363,
+          "comoving_length_cm": 1.4135022557487954e+17,
+          "unknown_comoving_affine": 0.0
+        }
+      },
+      "sampled_candidate_signed_rho_V": -0.0019202012103686722,
+      "studies": [
+        {
+          "sample_cap_M": 8.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.6268261613328505,
+            "log_alpha_ds": 14.881030632837868
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -4.7266372050462975,
+            "log_alpha_ds": 2.746455940219107
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.660656028834653e-07,
+            0.002953123398162288
+          ]
+        },
+        {
+          "sample_cap_M": 4.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 6.971424920993998,
+            "log_alpha_ds": 14.293471398685647
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -2.7970909496455194,
+            "log_alpha_ds": 4.626230280154832
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.801070084443564e-07,
+            0.002954021423667319
+          ]
+        },
+        {
+          "sample_cap_M": 2.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 6.9428585658837445,
+            "log_alpha_ds": 14.205185209283876
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -3.675664545935538,
+            "log_alpha_ds": 3.7645923782415367
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.535029634277717e-07,
+            0.00295223066946882
+          ]
+        },
+        {
+          "sample_cap_M": 1.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.136891533302511,
+            "log_alpha_ds": 14.383639975657715
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -3.6055683419065563,
+            "log_alpha_ds": 3.834447046265879
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.534112950479872e-07,
+            0.0029345791390237006
+          ]
+        },
+        {
+          "sample_cap_M": 0.5,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.037997558915308,
+            "log_alpha_ds": 14.284098060781426
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -3.6152327260225374,
+            "log_alpha_ds": 3.823836183264623
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.803690994395451e-06,
+            0.007807073005103175
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2x2_1_1",
+      "alpha_M": 11.0425,
+      "beta_M": -11.0425,
+      "geometry": {
+        "stop": "escape",
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "max_step": 8.0,
+        "nfev": 37859,
+        "steps": 2519,
+        "lam_end": 20004.44629605021,
+        "emitting_interval": [
+          9001.00976327635,
+          11003.426508567612
+        ],
+        "emitting_affine_length": 2002.4167452912625,
+        "roots": [
+          9001.00976327635,
+          11003.426508567612
+        ],
+        "minimum_radius_endpoints": 14.456498102779511,
+        "max_normalized_null_residual": 8.802607962273623e-12
+      },
+      "fine_counts": {
+        "off_domain": {
+          "count": 3227,
+          "affine_length": 1612.7731412501732,
+          "comoving_length_cm": 2.065343714579387e+18,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_point_bound": {
+          "count": 3169,
+          "affine_length": 1583.7731412501732,
+          "comoving_length_cm": 2.0015142555386488e+18,
+          "unknown_comoving_affine": 0.0
+        },
+        "candidate_high_harmonic_point_bound": {
+          "count": 2313,
+          "affine_length": 1156.1662359799832,
+          "comoving_length_cm": 1.3366861387857055e+18,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_faraday_unresolved_despite_point_bound": {
+          "count": 856,
+          "affine_length": 427.60690527019005,
+          "comoving_length_cm": 6.648281167529452e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "admitted_provisional": {
+          "count": 651,
+          "affine_length": 320.89011299778235,
+          "comoving_length_cm": 4.116974550245884e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "declared_sigma_mask": {
+          "count": 139,
+          "affine_length": 68.75349104330658,
+          "comoving_length_cm": 2.9549511746312756e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_interval_bound_exceeds_mean_I": {
+          "count": 150,
+          "affine_length": 74.79310106475123,
+          "comoving_length_cm": 1.0560351941342206e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_interval_bound_tau_exceeds_one": {
+          "count": 118,
+          "affine_length": 58.844159959727676,
+          "comoving_length_cm": 8.431961365030645e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_bound_missing": {
+          "count": 58,
+          "affine_length": 29.0,
+          "comoving_length_cm": 6.382945904073764e+16,
+          "unknown_comoving_affine": 0.0
+        }
+      },
+      "sampled_candidate_signed_rho_V": 0.01837996603274781,
+      "studies": [
+        {
+          "sample_cap_M": 8.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.559814860667407,
+            "log_alpha_ds": 14.764926988601404
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -4.737053506131996,
+            "log_alpha_ds": 2.620060612617157
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.440292892836947e-07,
+            0.0014693262387375575
+          ]
+        },
+        {
+          "sample_cap_M": 4.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 6.558542083998409,
+            "log_alpha_ds": 13.776155929141174
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -4.591557296575371,
+            "log_alpha_ds": 2.7597513964194995
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.279333251920053e-07,
+            0.001434648344032986
+          ]
+        },
+        {
+          "sample_cap_M": 2.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.215364045605429,
+            "log_alpha_ds": 14.420559995521902
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -4.552394576771958,
+            "log_alpha_ds": 2.797318789255733
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.281196825849638e-07,
+            0.001434712755882055
+          ]
+        },
+        {
+          "sample_cap_M": 1.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.234498241438585,
+            "log_alpha_ds": 14.439046089798621
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -4.542730241500861,
+            "log_alpha_ds": 2.8065791186654088
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.322814645662011e-07,
+            0.001443808434865237
+          ]
+        },
+        {
+          "sample_cap_M": 0.5,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.241247984521525,
+            "log_alpha_ds": 14.44746517006043
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -4.683274402623104,
+            "log_alpha_ds": 2.6690494007823324
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            7.059324931058264e-06,
+            0.0183799660327478
+          ]
+        }
+      ]
+    },
+    {
+      "name": "center",
+      "alpha_M": 0.0,
+      "beta_M": 0.0,
+      "geometry": {
+        "stop": "capture",
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "max_step": 8.0,
+        "nfev": 21581,
+        "steps": 1393,
+        "lam_end": 9999.618773598058,
+        "emitting_interval": [
+          9000.900101166217,
+          9999.618773598058
+        ],
+        "emitting_affine_length": 998.7186724318417,
+        "roots": [
+          9000.900101166217
+        ],
+        "minimum_radius_endpoints": 1.348085272676589,
+        "max_normalized_null_residual": 1.6069971186815344e-11
+      },
+      "fine_counts": {
+        "off_domain": {
+          "count": 1779,
+          "affine_length": 889.3535181928128,
+          "comoving_length_cm": 6.064260176170967e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_point_bound": {
+          "count": 1779,
+          "affine_length": 889.3535181928128,
+          "comoving_length_cm": 6.064260176170967e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "candidate_high_harmonic_point_bound": {
+          "count": 1572,
+          "affine_length": 785.8535181928128,
+          "comoving_length_cm": 5.2329935600239136e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_faraday_unresolved_despite_point_bound": {
+          "count": 207,
+          "affine_length": 103.5,
+          "comoving_length_cm": 8.312666161470496e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "admitted_provisional": {
+          "count": 90,
+          "affine_length": 45.0,
+          "comoving_length_cm": 2.9903892144540284e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "declared_sigma_mask": {
+          "count": 258,
+          "affine_length": 64.36515423902893,
+          "comoving_length_cm": 7.530790285930299e+16,
+          "unknown_comoving_affine": 0.0
+        }
+      },
+      "sampled_candidate_signed_rho_V": 0.012662516286046505,
+      "studies": [
+        {
+          "sample_cap_M": 8.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -22.627159795968634,
+            "log_alpha_ds": -14.572306769791842
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -104.5303876116121,
+            "log_alpha_ds": -95.63594550543029
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.469816679368308e-07,
+            0.012945005417376046
+          ]
+        },
+        {
+          "sample_cap_M": 4.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -28.193149031091664,
+            "log_alpha_ds": -20.029661213400612
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -107.90763594826784,
+            "log_alpha_ds": -98.9912505884128
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.933840045488101e-07,
+            0.012570250593695884
+          ]
+        },
+        {
+          "sample_cap_M": 2.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -26.714030101455357,
+            "log_alpha_ds": -18.595075926107647
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -107.18635702780892,
+            "log_alpha_ds": -98.27981259901968
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.935437592911278e-07,
+            0.012570583693589972
+          ]
+        },
+        {
+          "sample_cap_M": 1.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -26.064090154239466,
+            "log_alpha_ds": -17.96868055323905
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -105.6429973735414,
+            "log_alpha_ds": -96.74980044370034
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.065745905450568e-07,
+            0.012662359840249552
+          ]
+        },
+        {
+          "sample_cap_M": 0.5,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -24.403642784174977,
+            "log_alpha_ds": -16.35464949286587
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -105.58978491085338,
+            "log_alpha_ds": -96.69733382068826
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.065994908165146e-07,
+            0.012662516286046506
+          ]
+        }
+      ],
+      "tight_geometry": {
+        "stop": "capture",
+        "rtol": 1e-12,
+        "atol": 1e-14,
+        "max_step": 4.0,
+        "nfev": 41693,
+        "steps": 2761,
+        "lam_end": 9999.618773598051,
+        "emitting_interval": [
+          9000.900101166228,
+          9999.618773598051
+        ],
+        "emitting_affine_length": 998.7186724318235,
+        "roots": [
+          9000.900101166228
+        ],
+        "minimum_radius_endpoints": 1.3480852726762977,
+        "max_normalized_null_residual": 2.722248463505026e-13
+      },
+      "tight_geometry_fine_sample": {
+        "sampled_candidate_high_harmonic_point_bounds": {
+          "log_j_obs_ds": -105.98535214524895,
+          "log_alpha_ds": -97.08995815763863
+        },
+        "sampled_candidate_abs_faraday_asymptote": [
+          5.026816076130666e-07,
+          0.012634828678729384
+        ]
+      }
+    },
+    {
+      "name": "east4",
+      "alpha_M": 4.0,
+      "beta_M": 0.0,
+      "geometry": {
+        "stop": "capture",
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "max_step": 8.0,
+        "nfev": 21581,
+        "steps": 1393,
+        "lam_end": 10001.544797584658,
+        "emitting_interval": [
+          9000.90729454118,
+          10001.544797584658
+        ],
+        "emitting_affine_length": 1000.6375030434774,
+        "roots": [
+          9000.90729454118
+        ],
+        "minimum_radius_endpoints": 1.3480852726763477,
+        "max_normalized_null_residual": 2.8276642887814814e-11
+      },
+      "fine_counts": {
+        "off_domain": {
+          "count": 1783,
+          "affine_length": 891.0694808972457,
+          "comoving_length_cm": 6.08379279449459e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_point_bound": {
+          "count": 1783,
+          "affine_length": 891.0694808972457,
+          "comoving_length_cm": 6.08379279449459e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "candidate_high_harmonic_point_bound": {
+          "count": 1573,
+          "affine_length": 786.0694808972457,
+          "comoving_length_cm": 5.2377171233632314e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_faraday_unresolved_despite_point_bound": {
+          "count": 210,
+          "affine_length": 105.0,
+          "comoving_length_cm": 8.460756711313611e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "admitted_provisional": {
+          "count": 95,
+          "affine_length": 45.323084989589915,
+          "comoving_length_cm": 3.3609446258241004e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "declared_sigma_mask": {
+          "count": 256,
+          "affine_length": 64.24493715664175,
+          "comoving_length_cm": 6.643370804539349e+16,
+          "unknown_comoving_affine": 0.0
+        }
+      },
+      "sampled_candidate_signed_rho_V": 0.011685715494078288,
+      "studies": [
+        {
+          "sample_cap_M": 8.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -27.72646534141164,
+            "log_alpha_ds": -19.54412225447074
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -105.77854966906305,
+            "log_alpha_ds": -96.87013693963273
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.436509378236594e-07,
+            0.011875737757807042
+          ]
+        },
+        {
+          "sample_cap_M": 4.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -22.693982385524805,
+            "log_alpha_ds": -14.646097281542284
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -109.35569295716321,
+            "log_alpha_ds": -100.42333312523384
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.904075562888587e-07,
+            0.011572411722923358
+          ]
+        },
+        {
+          "sample_cap_M": 2.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -26.168461573638634,
+            "log_alpha_ds": -18.05294752870162
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -105.59797470443527,
+            "log_alpha_ds": -96.69987868991176
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.167993751577906e-07,
+            0.01172376582938255
+          ]
+        },
+        {
+          "sample_cap_M": 1.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -25.39602595883195,
+            "log_alpha_ds": -17.31042866617572
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -106.83697711121886,
+            "log_alpha_ds": -97.93086890272271
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.035132660087908e-07,
+            0.011647894158607524
+          ]
+        },
+        {
+          "sample_cap_M": 0.5,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -23.793531297508594,
+            "log_alpha_ds": -15.751365359345046
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -106.02387368176855,
+            "log_alpha_ds": -97.12466026186634
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.101389908245187e-07,
+            0.011685715494078295
+          ]
+        }
+      ]
+    },
+    {
+      "name": "west4",
+      "alpha_M": -4.0,
+      "beta_M": 0.0,
+      "geometry": {
+        "stop": "capture",
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "max_step": 8.0,
+        "nfev": 21713,
+        "steps": 1413,
+        "lam_end": 10004.391822643056,
+        "emitting_interval": [
+          9000.907296318064,
+          10004.391822643056
+        ],
+        "emitting_affine_length": 1003.4845263249917,
+        "roots": [
+          9000.907296318064
+        ],
+        "minimum_radius_endpoints": 1.3480852726769825,
+        "max_normalized_null_residual": 7.885274115821807e-11
+      },
+      "fine_counts": {
+        "off_domain": {
+          "count": 1784,
+          "affine_length": 888.8935734187307,
+          "comoving_length_cm": 6.067070858004858e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_point_bound": {
+          "count": 1778,
+          "affine_length": 888.8462211989554,
+          "comoving_length_cm": 6.0615511980884e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "candidate_high_harmonic_point_bound": {
+          "count": 1572,
+          "affine_length": 785.8462211989554,
+          "comoving_length_cm": 5.233488929343042e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_faraday_unresolved_despite_point_bound": {
+          "count": 206,
+          "affine_length": 103.0,
+          "comoving_length_cm": 8.280622687453605e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "admitted_provisional": {
+          "count": 152,
+          "affine_length": 70.03712678865932,
+          "comoving_length_cm": 4.404568520644225e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "declared_sigma_mask": {
+          "count": 217,
+          "affine_length": 44.553826117601695,
+          "comoving_length_cm": 4.076502361131461e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_bound_missing": {
+          "count": 6,
+          "affine_length": 0.0473522197753482,
+          "comoving_length_cm": 551965991645836.8,
+          "unknown_comoving_affine": 0.0
+        }
+      },
+      "sampled_candidate_signed_rho_V": 0.013927579073568142,
+      "studies": [
+        {
+          "sample_cap_M": 8.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -25.011081002936233,
+            "log_alpha_ds": -16.90250635644182
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -106.75820749257646,
+            "log_alpha_ds": -97.84456650147392
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.272736394405639e-07,
+            0.01415506394169118
+          ]
+        },
+        {
+          "sample_cap_M": 4.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -30.855335039711534,
+            "log_alpha_ds": -22.637019428392325
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -110.04575754748389,
+            "log_alpha_ds": -101.11032277946117
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.763443458754844e-07,
+            0.013704636463585896
+          ]
+        },
+        {
+          "sample_cap_M": 2.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -23.40183641066475,
+            "log_alpha_ds": -15.363579812365844
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -106.8392496415118,
+            "log_alpha_ds": -97.93328955143033
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.016328757688606e-07,
+            0.013927133445216056
+          ]
+        },
+        {
+          "sample_cap_M": 1.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -25.65707690930746,
+            "log_alpha_ds": -17.574722915834833
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -106.68244567857145,
+            "log_alpha_ds": -97.77851470415564
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.016444089061519e-07,
+            0.013927374659707436
+          ]
+        },
+        {
+          "sample_cap_M": 0.5,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -25.349745984198375,
+            "log_alpha_ds": -17.28084282585624
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -106.6429051967808,
+            "log_alpha_ds": -97.73949983332714
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.016667186090444e-07,
+            0.013927579073568137
+          ]
+        }
+      ]
+    },
+    {
+      "name": "north4",
+      "alpha_M": 0.0,
+      "beta_M": 4.0,
+      "geometry": {
+        "stop": "capture",
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "max_step": 8.0,
+        "nfev": 21548,
+        "steps": 1398,
+        "lam_end": 10002.482774983968,
+        "emitting_interval": [
+          9000.90729463374,
+          10002.482774983968
+        ],
+        "emitting_affine_length": 1001.5754803502277,
+        "roots": [
+          9000.90729463374
+        ],
+        "minimum_radius_endpoints": 1.3480852726767176,
+        "max_normalized_null_residual": 7.273274270807909e-12
+      },
+      "fine_counts": {
+        "off_domain": {
+          "count": 1801,
+          "affine_length": 900.3463247281943,
+          "comoving_length_cm": 6.311864963228142e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_point_bound": {
+          "count": 1801,
+          "affine_length": 900.3463247281943,
+          "comoving_length_cm": 6.311864963228142e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "candidate_high_harmonic_point_bound": {
+          "count": 1576,
+          "affine_length": 787.8463247281943,
+          "comoving_length_cm": 5.3777060512770605e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_faraday_unresolved_despite_point_bound": {
+          "count": 225,
+          "affine_length": 112.5,
+          "comoving_length_cm": 9.341589119510805e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "admitted_provisional": {
+          "count": 152,
+          "affine_length": 71.38678239856017,
+          "comoving_length_cm": 5.3414853865080184e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "declared_sigma_mask": {
+          "count": 186,
+          "affine_length": 29.84237322347326,
+          "comoving_length_cm": 4.6751191035848616e+16,
+          "unknown_comoving_affine": 0.0
+        }
+      },
+      "sampled_candidate_signed_rho_V": 0.020588842621972702,
+      "studies": [
+        {
+          "sample_cap_M": 8.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -31.01765983740378,
+            "log_alpha_ds": -22.70541322960188
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -141.195210867189,
+            "log_alpha_ds": -133.0047413621122
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.055081506191328e-07,
+            0.02077481626103584
+          ]
+        },
+        {
+          "sample_cap_M": 4.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -24.082925993293877,
+            "log_alpha_ds": -15.944523372199932
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -141.1814229466874,
+            "log_alpha_ds": -132.97629751949796
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.064686979568311e-07,
+            0.020767329463162485
+          ]
+        },
+        {
+          "sample_cap_M": 2.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -23.138131226805744,
+            "log_alpha_ds": -15.034488812114017
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -141.16993235550243,
+            "log_alpha_ds": -132.94114303568895
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.066126643519069e-07,
+            0.02076806898703163
+          ]
+        },
+        {
+          "sample_cap_M": 1.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -22.774900251150523,
+            "log_alpha_ds": -14.68422507376149
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -141.1841261316235,
+            "log_alpha_ds": -132.98390281791356
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.932007054290405e-07,
+            0.0205886994294476
+          ]
+        },
+        {
+          "sample_cap_M": 0.5,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -23.556038450061063,
+            "log_alpha_ds": -15.450246519720393
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -141.18377297904414,
+            "log_alpha_ds": -132.982679334509
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.932241048146122e-07,
+            0.02058884262197269
+          ]
+        }
+      ]
+    },
+    {
+      "name": "south4",
+      "alpha_M": 0.0,
+      "beta_M": -4.0,
+      "geometry": {
+        "stop": "capture",
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "max_step": 8.0,
+        "nfev": 21695,
+        "steps": 1403,
+        "lam_end": 10002.494212691961,
+        "emitting_interval": [
+          9000.90729622645,
+          10002.494212691961
+        ],
+        "emitting_affine_length": 1001.5869164655105,
+        "roots": [
+          9000.90729622645
+        ],
+        "minimum_radius_endpoints": 1.348085272676239,
+        "max_normalized_null_residual": 1.470092270693428e-11
+      },
+      "fine_counts": {
+        "off_domain": {
+          "count": 1657,
+          "affine_length": 828.3463231296937,
+          "comoving_length_cm": 5.438564193184924e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_point_bound": {
+          "count": 1657,
+          "affine_length": 828.3463231296937,
+          "comoving_length_cm": 5.438564193184924e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "candidate_high_harmonic_point_bound": {
+          "count": 1565,
+          "affine_length": 782.3463231296937,
+          "comoving_length_cm": 5.0806935712947584e+17,
+          "unknown_comoving_affine": 0.0
+        },
+        "off_domain_faraday_unresolved_despite_point_bound": {
+          "count": 92,
+          "affine_length": 46.0,
+          "comoving_length_cm": 3.578706218901652e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "admitted_provisional": {
+          "count": 187,
+          "affine_length": 92.39296933102196,
+          "comoving_length_cm": 6.664008787531112e+16,
+          "unknown_comoving_affine": 0.0
+        },
+        "declared_sigma_mask": {
+          "count": 294,
+          "affine_length": 80.84762400479475,
+          "comoving_length_cm": 8.487744178680256e+16,
+          "unknown_comoving_affine": 0.0
+        }
+      },
+      "sampled_candidate_signed_rho_V": 0.006936834987644174,
+      "studies": [
+        {
+          "sample_cap_M": 8.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -37.20544554749714,
+            "log_alpha_ds": -29.11236240923231
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -76.4740896587258,
+            "log_alpha_ds": -67.96544384626141
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.883293920537069e-07,
+            0.006880170570470453
+          ]
+        },
+        {
+          "sample_cap_M": 4.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -34.958526531599986,
+            "log_alpha_ds": -26.927116244399596
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -75.27310483321659,
+            "log_alpha_ds": -66.7838712883856
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.884935504366445e-07,
+            0.006874488967132165
+          ]
+        },
+        {
+          "sample_cap_M": 2.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -34.13229119163229,
+            "log_alpha_ds": -26.13032795986448
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -72.87495819342945,
+            "log_alpha_ds": -64.41416021297117
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.140827311482964e-07,
+            0.006957779110590339
+          ]
+        },
+        {
+          "sample_cap_M": 1.0,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -33.88947182417437,
+            "log_alpha_ds": -25.897635025381362
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -72.7628445720677,
+            "log_alpha_ds": -64.30431240181782
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.14173029416271e-07,
+            0.0069575727630648895
+          ]
+        },
+        {
+          "sample_cap_M": 0.5,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": -34.55331950839949,
+            "log_alpha_ds": -26.547986605202258
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -73.22084563658285,
+            "log_alpha_ds": -64.7578404817837
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.076965024277456e-07,
+            0.006936834987644173
+          ]
+        }
+      ]
+    }
+  ],
+  "targeted_refinements": [
+    {
+      "name": "2x2_1_0",
+      "geometry": {
+        "stop": "escape",
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "max_step": 8.0,
+        "nfev": 37871,
+        "steps": 2519,
+        "lam_end": 20004.302744326607,
+        "emitting_interval": [
+          9001.00976818258,
+          11003.282949041582
+        ],
+        "emitting_affine_length": 2002.2731808590033,
+        "roots": [
+          9001.00976818258,
+          11003.282949041582
+        ],
+        "minimum_radius_endpoints": 14.523120145172944,
+        "max_normalized_null_residual": 8.228313184130528e-12
+      },
+      "tight_geometry": {
+        "stop": "escape",
+        "rtol": 1e-12,
+        "atol": 1e-14,
+        "max_step": 4.0,
+        "nfev": 75530,
+        "steps": 5028,
+        "lam_end": 20004.302744246685,
+        "emitting_interval": [
+          9001.00976818256,
+          11003.282949033903
+        ],
+        "emitting_affine_length": 2002.2731808513436,
+        "roots": [
+          9001.00976818256,
+          11003.282949033903
+        ],
+        "minimum_radius_endpoints": 14.508928991716935,
+        "max_normalized_null_residual": 2.1027214510619578e-13
+      },
+      "studies": [
+        {
+          "sample_cap_M": 0.25,
+          "inner_sample_cap_M": null,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.079732002607037,
+            "log_alpha_ds": 14.312764768203218
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -3.6136982449838717,
+            "log_alpha_ds": 3.825286977376667
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            4.509372071326053e-07,
+            0.0029388435044112606
+          ],
+          "sampled_candidate_signed_rho_V_asymptote": 0.0029388435044112606
+        },
+        {
+          "sample_cap_M": 0.25,
+          "inner_sample_cap_M": 0.125,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.084039044517355,
+            "log_alpha_ds": 14.323519560578744
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -3.6136982449838717,
+            "log_alpha_ds": 3.825286977376667
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.2944599387627906e-06,
+            0.005202021736951268
+          ],
+          "sampled_candidate_signed_rho_V_asymptote": 0.0006756652718712471
+        },
+        {
+          "sample_cap_M": 0.25,
+          "inner_sample_cap_M": 0.0625,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.0874066054720615,
+            "log_alpha_ds": 14.332421581705242
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -3.6136982449838717,
+            "log_alpha_ds": 3.825286977376667
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            6.148773315941401e-07,
+            0.003822719477413485
+          ],
+          "sampled_candidate_signed_rho_V_asymptote": 0.002054967531409036
+        },
+        {
+          "sample_cap_M": 0.25,
+          "inner_sample_cap_M": 0.03125,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.084615998791242,
+            "log_alpha_ds": 14.325154950101428
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -3.6136982449819115,
+            "log_alpha_ds": 3.8252869773797125
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.6035912030133242e-06,
+            0.0053725761012624025
+          ],
+          "sampled_candidate_signed_rho_V_asymptote": 0.0005051109075601122
+        }
+      ],
+      "tight_geometry_refined": {
+        "sample_cap_M": 0.25,
+        "inner_sample_cap_M": 0.03125,
+        "sampled_all_available_point_bounds": {
+          "log_j_obs_ds": 7.053718362631817,
+          "log_alpha_ds": 14.297617476561184
+        },
+        "sampled_candidate_high_harmonic_point_bounds": {
+          "log_j_obs_ds": -3.576051608855988,
+          "log_alpha_ds": 3.861940216716629
+        },
+        "sampled_candidate_abs_faraday_asymptote": [
+          2.0147882847893e-06,
+          0.005772379237044912
+        ],
+        "sampled_candidate_signed_rho_V_asymptote": 0.00010620071194009442
+      }
+    },
+    {
+      "name": "2x2_1_1",
+      "geometry": {
+        "stop": "escape",
+        "rtol": 1e-10,
+        "atol": 1e-12,
+        "max_step": 8.0,
+        "nfev": 37859,
+        "steps": 2519,
+        "lam_end": 20004.44629605021,
+        "emitting_interval": [
+          9001.00976327635,
+          11003.426508567612
+        ],
+        "emitting_affine_length": 2002.4167452912625,
+        "roots": [
+          9001.00976327635,
+          11003.426508567612
+        ],
+        "minimum_radius_endpoints": 14.456498102779511,
+        "max_normalized_null_residual": 8.802607962273623e-12
+      },
+      "tight_geometry": {
+        "stop": "escape",
+        "rtol": 1e-12,
+        "atol": 1e-14,
+        "max_step": 4.0,
+        "nfev": 75569,
+        "steps": 5029,
+        "lam_end": 20004.446295964644,
+        "emitting_interval": [
+          9001.009763276357,
+          11003.426508559469
+        ],
+        "emitting_affine_length": 2002.4167452831116,
+        "roots": [
+          9001.009763276357,
+          11003.426508559469
+        ],
+        "minimum_radius_endpoints": 14.448556059779685,
+        "max_normalized_null_residual": 2.0560900358269944e-13
+      },
+      "studies": [
+        {
+          "sample_cap_M": 0.25,
+          "inner_sample_cap_M": null,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.15420248490583,
+            "log_alpha_ds": 14.36118068312328
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -4.6826635692801535,
+            "log_alpha_ds": 2.669634408927818
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            5.283552301279215e-07,
+            0.001443071161479972
+          ],
+          "sampled_candidate_signed_rho_V_asymptote": 0.001443071161479972
+        },
+        {
+          "sample_cap_M": 0.25,
+          "inner_sample_cap_M": 0.125,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.154601544920902,
+            "log_alpha_ds": 14.36240261183746
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -4.6826635692801535,
+            "log_alpha_ds": 2.669634408927818
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.4799919671243908e-06,
+            0.0034452707351248775
+          ],
+          "sampled_candidate_signed_rho_V_asymptote": 0.0034452707351248775
+        },
+        {
+          "sample_cap_M": 0.25,
+          "inner_sample_cap_M": 0.0625,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.1546249922089835,
+            "log_alpha_ds": 14.362469910156717
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -4.6826635692801535,
+            "log_alpha_ds": 2.669634408927818
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.030736024013031e-06,
+            0.0030345805407330623
+          ],
+          "sampled_candidate_signed_rho_V_asymptote": 0.0030345805407330623
+        },
+        {
+          "sample_cap_M": 0.25,
+          "inner_sample_cap_M": 0.03125,
+          "sampled_all_available_point_bounds": {
+            "log_j_obs_ds": 7.1546197997105665,
+            "log_alpha_ds": 14.362453143359375
+          },
+          "sampled_candidate_high_harmonic_point_bounds": {
+            "log_j_obs_ds": -4.682663569280143,
+            "log_alpha_ds": 2.669634408927842
+          },
+          "sampled_candidate_abs_faraday_asymptote": [
+            1.8770062060258202e-06,
+            0.004565125763555449
+          ],
+          "sampled_candidate_signed_rho_V_asymptote": 0.004565125763555449
+        }
+      ],
+      "tight_geometry_refined": {
+        "sample_cap_M": 0.25,
+        "inner_sample_cap_M": 0.03125,
+        "sampled_all_available_point_bounds": {
+          "log_j_obs_ds": 7.144584590141469,
+          "log_alpha_ds": 14.352654562281453
+        },
+        "sampled_candidate_high_harmonic_point_bounds": {
+          "log_j_obs_ds": -4.6909610889584865,
+          "log_alpha_ds": 2.661519200094134
+        },
+        "sampled_candidate_abs_faraday_asymptote": [
+          1.7505427869542063e-06,
+          0.004170491537379832
+        ],
+        "sampled_candidate_signed_rho_V_asymptote": 0.004170491537379832
+      }
+    }
+  ],
+  "fine_base_and_auxiliary_counts": {
+    "off_domain": 22961,
+    "off_domain_point_bound": 22169,
+    "candidate_high_harmonic_point_bound": 17089,
+    "off_domain_faraday_unresolved_despite_point_bound": 5080,
+    "off_domain_bound_missing": 792,
+    "off_domain_interval_bound_exceeds_mean_I": 317,
+    "off_domain_interval_bound_tau_exceeds_one": 246,
+    "admitted_provisional": 2163,
+    "declared_sigma_mask": 1641
+  },
+  "direct_checks": {
+    "count": 54,
+    "max_variant_relative": 7.171805371797291e-10,
+    "max_asymptote_relative": [
+      8.821803876879475e-05,
+      3.235478573948569e-07
+    ]
+  }
+}
