@@ -1,0 +1,165 @@
+{
+  "controls": {
+    "a": 0.99,
+    "r_out_m": 100.0,
+    "camera_radius_m": 10000.0,
+    "theta_deg": 75.0,
+    "phi_deg": 0.0,
+    "fov_m": 40.0,
+    "size": 80,
+    "mass_msun": 10.0,
+    "mdot_over_Ledd_c2": 0.1,
+    "nu_obs_hz": 2.417989e+17,
+    "color_factor": 1.8
+  },
+  "source": "Prather et al. 2023 thin disk",
+  "native_engine_revision": "85fa10e57ad9db9740914453ed0c81526c7bed87",
+  "ipole_revision": "7f7a482cf91125aeeeb9c431485bba680e8941d7",
+  "raw_sha256": {
+    "native_coarse": "d4fbbab057a6fe0f958e93f6ea83a71c02c207669e949f9f18dcff36a4c348d7",
+    "native_fine": "168eead4386755beccc6ac9ffbe356d38952a52e563942662ecff3a96799f17f",
+    "ipole": "56bde067be609c05c3d973c57185e40ca677fa39113680bc3ab366018b8d9afd"
+  },
+  "native_scale_Jy_per_intensity": 2.2901589797350304,
+  "ipole_scale_Jy_per_intensity": 2.291310680927796,
+  "coarse_settings": {
+    "a": 0.99,
+    "r_out_m": 100,
+    "camera_radius_m": 10000,
+    "theta_deg": 75,
+    "phi_deg": 0,
+    "fov_m": 40,
+    "size": 80,
+    "workers": 2,
+    "mass_msun": 10,
+    "mdot_over_Ledd_c2": 0.1,
+    "nu_obs_hz": 2.417989e+17,
+    "color_factor": 1.8,
+    "r_stop": 1.151067359796659,
+    "r_escape": 10000.009999999998,
+    "lam_max": 40000,
+    "max_step": 50,
+    "rtol": 1e-11,
+    "atol": 1e-13
+  },
+  "fine_settings": {
+    "a": 0.99,
+    "r_out_m": 100,
+    "camera_radius_m": 10000,
+    "theta_deg": 75,
+    "phi_deg": 0,
+    "fov_m": 40,
+    "size": 80,
+    "workers": 2,
+    "mass_msun": 10,
+    "mdot_over_Ledd_c2": 0.1,
+    "nu_obs_hz": 2.417989e+17,
+    "color_factor": 1.8,
+    "r_stop": 1.151067359796659,
+    "r_escape": 10000.009999999998,
+    "lam_max": 40000,
+    "max_step": 25,
+    "rtol": 5e-12,
+    "atol": 5e-14
+  },
+  "stop_counts": {
+    "disc": 6313,
+    "capture": 87
+  },
+  "native_coarse": {
+    "flux_Jy": 6841680.7469328595,
+    "net_linear_pct": 2.3277802385494217,
+    "net_evpa_deg": 88.01890058371883,
+    "net_circular_pct": 0.0,
+    "mean_linear_pct": 2.5035851771544526,
+    "summed_Jy": [
+      6841680.7469328595,
+      -158878.63966110288,
+      11004.548101883705,
+      0.0
+    ]
+  },
+  "native_fine": {
+    "flux_Jy": 6841680.74694433,
+    "net_linear_pct": 2.3277802385455915,
+    "net_evpa_deg": 88.01890058370203,
+    "net_circular_pct": 0.0,
+    "mean_linear_pct": 2.503585177150007,
+    "summed_Jy": [
+      6841680.74694433,
+      -158878.63966110136,
+      11004.54810197722,
+      0.0
+    ]
+  },
+  "ipole": {
+    "flux_Jy": 6876988.107789029,
+    "net_linear_pct": 2.3192576372450184,
+    "net_evpa_deg": 87.95486022569314,
+    "net_circular_pct": 0.0,
+    "mean_linear_pct": 2.4999535472514665,
+    "summed_Jy": [
+      6876988.107789029,
+      -159088.82174876734,
+      11376.500152417386,
+      0.0
+    ]
+  },
+  "coarse_to_fine_L2_over_I": [
+    1.0844012337008268e-11,
+    1.4501579080932732e-13,
+    1.651344610349443e-13,
+    0.0
+  ],
+  "fine_to_ipole_L2_over_I": [
+    0.006439111220084897,
+    0.0001775795682145692,
+    0.00023470782026914548,
+    0.0
+  ],
+  "fine_to_ipole_L2_over_own_Stokes": [
+    0.006439111220084894,
+    0.009104835830885907,
+    0.028832947716515504,
+    null
+  ],
+  "fine_to_ipole_NMSE_eq19_ipole_denominator": [
+    4.146215330462317e-05,
+    8.289803550738388e-05,
+    0.0008313388740233167,
+    null
+  ],
+  "gaussian_20uas_zero_boundary": {
+    "native": {
+      "fov_uas": 78.96741760421001,
+      "sigma_px": 8.604275799367043,
+      "flux_Jy": 6616963.851529684,
+      "net_linear_pct": 2.28431435563341,
+      "net_evpa_deg": 87.92413852888981,
+      "net_circular_pct": 0.0,
+      "mean_linear_pct": 2.331133483869269,
+      "summed_Jy": [
+        6616963.851529684,
+        -150755.6064416652,
+        10943.096849006066,
+        0.0
+      ]
+    },
+    "ipole": {
+      "fov_uas": 78.98734532094649,
+      "sigma_px": 8.602105026692566,
+      "flux_Jy": 6650747.5883626705,
+      "net_linear_pct": 2.275637652441709,
+      "net_evpa_deg": 87.85778819663823,
+      "net_circular_pct": 0.0,
+      "mean_linear_pct": 2.3252079934299763,
+      "summed_Jy": [
+        6650747.5883626705,
+        -150923.9743570331,
+        11306.76941751555,
+        0.0
+      ]
+    }
+  },
+  "limits": "Static GRITE vs normal-observer ipole camera; independent CGS constants; no arbitrary rescaling or orientation fit. Raw metrics separate from explicitly zero-boundary Gaussian. No observation or SANE agreement claimed."
+}

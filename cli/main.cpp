@@ -13,6 +13,7 @@
 #include <simularity/polarized_transfer.hpp>
 #include <simularity/polarized_synchrotron.hpp>
 #include <simularity/polarized_imaging.hpp>
+#include <simularity/polarized_disc.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -44,6 +45,7 @@ Usage:
   grite disc [trace options] --r-out R
   grite trace-batch: whitespace-separated local dx dy dz, one ray per line.
   grite trace-history: finite accepted Kerr-Schild states only.
+  grite polarized-thin-disc [--size N --a A --r-out R --camera-radius-m R --theta-deg T --fov-m F --mass-msun M --mdot-edd-rest R --nu-hz F --color-factor C --max-step L --workers W]
   grite polarized-riaf|polarized-grmhd [corresponding scalar input options; --max-step instead of --tau-cut]
   grite riaf|jet --size N --r-g-cm LENGTH --nu-hz F --camera-radius-m R --fov-m F [--a A --theta-deg T --workers W]
   grite grmhd --snapshot FILE --size N --nu-hz F --camera-radius-m R --fov-m F [--theta-deg T --workers W]
@@ -692,6 +694,57 @@ int render_image(std::string_view command,const Geometry& g,const TransferMedium
     out << "]}\n"; return 0;
 }
 
+int polarized_disc_command(Arguments& args,std::ostream& out){
+    const double spin=args.number("--a",.99),r_out=args.number("--r-out",100.);
+    const double radius=args.number("--camera-radius-m",10000.);
+    const double inclination=args.number("--theta-deg",75.),phi=args.number("--phi-deg",0.);
+    const double fov=args.number("--fov-m",40.);
+    const int size=args.integer("--size",80),workers=args.integer("--workers",1);
+    const ThinDisc disc(1.,spin,r_out);
+    PolarizedDiscOptions opt;
+    opt.mass_msun=args.number("--mass-msun",opt.mass_msun);
+    opt.mdot_edd_rest=args.number("--mdot-edd-rest",opt.mdot_edd_rest);
+    opt.nu_obs_hz=args.number("--nu-hz",opt.nu_obs_hz);
+    opt.color_factor=args.number("--color-factor",opt.color_factor);
+    opt.r_stop=disc.geometry().outer_horizon()+args.number("--horizon-gap",.01);
+    opt.r_escape=radius*(1.+1e-6);
+    opt.lam_max=args.number("--lam-max",4*radius);
+    opt.max_step=args.number("--max-step",opt.max_step);
+    opt.rtol=args.number("--rtol",opt.rtol);opt.atol=args.number("--atol",opt.atol);
+    if(size<1||size>2048||workers<1||workers>256||radius<=r_out||fov<=0||
+       inclination<0||inclination>180||inclination==90||opt.lam_max<4*radius)
+        throw std::invalid_argument("invalid polarized thin-disc image options");
+    args.finish();
+    const auto camera=CartesianObserver::from_bl(1.,spin,radius,inclination*std::numbers::pi/180.,
+        phi*std::numbers::pi/180.,0.,"static");
+    const double step=fov/size,half=fov*.5;
+    std::vector<PolarizedDiscRay> rays(static_cast<size_t>(size)*size);
+    parallel_for(rays.size(),workers,[&](size_t i){
+        const int row=static_cast<int>(i/size),col=static_cast<int>(i%size);
+        const double x=(-half+(col+.5)*step)/radius,y=(half-(row+.5)*step)/radius;
+        const double norm=std::hypot(1.,x,y);
+        try {rays[i]=polarized_thin_disc_ray(camera,{-1/norm,-y/norm,x/norm},disc,opt);}
+        catch(const std::exception& e){throw std::runtime_error("thin-disc pixel ("+std::to_string(row)+","+std::to_string(col)+"): "+e.what());}
+    });
+    header(out,"polarized-thin-disc");
+    out<<",\"input\":{\"a\":"<<spin<<",\"r_out_m\":"<<r_out<<",\"camera_radius_m\":"<<radius
+       <<",\"theta_deg\":"<<inclination<<",\"phi_deg\":"<<phi<<",\"fov_m\":"<<fov
+       <<",\"size\":"<<size<<",\"workers\":"<<workers<<",\"mass_msun\":"<<opt.mass_msun
+       <<",\"mdot_over_Ledd_c2\":"<<opt.mdot_edd_rest<<",\"nu_obs_hz\":"<<opt.nu_obs_hz
+       <<",\"color_factor\":"<<opt.color_factor<<",\"r_stop\":"<<opt.r_stop<<",\"r_escape\":"<<opt.r_escape
+       <<",\"lam_max\":"<<opt.lam_max<<",\"max_step\":"<<opt.max_step<<",\"rtol\":"<<opt.rtol<<",\"atol\":"<<opt.atol
+       <<"},\"shape\":["<<size<<','<<size<<"],\"pixel_order\":\"row-major; beta decreasing, alpha increasing\","
+       <<"\"stokes_order\":[\"I\",\"Q\",\"U\",\"V\"],\"basis\":\"projected observer azimuthal e1; right-handed with future photon direction\","
+       <<"\"intensity_unit\":\"erg s^-1 cm^-2 Hz^-1 sr^-1\",\"stokes_nu_cgs\":[";
+    for(size_t i=0;i<rays.size();++i){if(i)out<<',';json_array(out,rays[i].stokes_nu_cgs);}
+    out<<"],\"stop\":[";
+    for(size_t i=0;i<rays.size();++i){if(i)out<<',';json_string(out,rays[i].stop);}
+    out<<"],\"r_hit_m\":[";
+    for(size_t i=0;i<rays.size();++i){if(i)out<<',';json_number(out,rays[i].r_hit);}
+    out<<"]}\n";return 0;
+}
+
+
 int render_polarized_image(std::string_view command,const Geometry& g,const TransferMedium& medium,
     const ImageRequest& req,const std::string& model_json,std::ostream& out) {
     const auto camera=CartesianObserver::from_bl(g.M,g.a,req.radius,req.theta_deg*std::numbers::pi/180.,
@@ -846,7 +899,7 @@ int main(int argc, char** argv) {
     }
     std::string_view cmd = argv[1];
     if (argc == 3 && std::string_view(argv[2]) == "--help" &&
-        (cmd == "run" || cmd == "trace" || cmd == "polarized-coefficients" || cmd == "polarized-slab" || cmd == "slab" || cmd == "gold" || cmd == "geometry" || cmd == "observer" || cmd == "trace-history" || cmd == "trace-batch" || cmd == "disc" || cmd == "riaf" || cmd == "jet" || cmd == "grmhd" || cmd == "polarized-riaf" || cmd == "polarized-grmhd")) {
+        (cmd == "run" || cmd == "trace" || cmd == "polarized-coefficients" || cmd == "polarized-slab" || cmd == "slab" || cmd == "gold" || cmd == "geometry" || cmd == "observer" || cmd == "trace-history" || cmd == "trace-batch" || cmd == "disc" || cmd == "riaf" || cmd == "jet" || cmd == "grmhd" || cmd == "polarized-thin-disc" || cmd == "polarized-riaf" || cmd == "polarized-grmhd")) {
         std::cout << help;
         return 0;
     }
@@ -870,6 +923,7 @@ int main(int argc, char** argv) {
         if (cmd == "trace-batch") return batch_command(args, std::cout);
         if (cmd == "disc") return disc_command(args, std::cout);
         if (cmd == "riaf" || cmd == "jet") return analytic_image_command(args, std::cout,cmd=="jet");
+        if (cmd == "polarized-thin-disc") return polarized_disc_command(args,std::cout);
         if (cmd == "polarized-riaf") return analytic_image_command(args,std::cout,false,true);
         if (cmd == "polarized-grmhd") return snapshot_command(args,std::cout,true);
         if (cmd == "grmhd") return snapshot_command(args,std::cout);
