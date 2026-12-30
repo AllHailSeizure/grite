@@ -127,9 +127,11 @@ StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,do
     else if(f>0.) for(int i=0;i<3;++i)m.axis[i]=c.rho[i]/f;
     else m.axis={1.,0.,0.};
     const double tau=checked_product(c.alpha[0],path);
-    const double dt=checked_product(d,path),angle=checked_product(f,path);
+    const double angle=checked_product(f,path);
     if(std::abs(angle)>1e8) throw std::runtime_error("Faraday phase exceeds verified numerical domain");
-    const auto plus=modes(tau+dt),minus=modes(tau-dt);
+    // Form the weak eigenvalue before multiplication; subtracting large
+    // rounded optical depths destroys a nearly transparent mode.
+    const auto plus=modes(checked_product(c.alpha[0]+d,path)),minus=modes(checked_product(c.alpha[0]-d,path));
     m.transmission_plus=plus.transmission;m.transmission_minus=minus.transmission;
     const double jpar=dot3(j,m.axis);
     m.source_plus=checked_product(checked_product(0.5*c.j[0]+0.5*jpar,path),plus.source_path);

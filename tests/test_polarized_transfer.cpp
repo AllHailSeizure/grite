@@ -33,6 +33,11 @@ int main() {
     const double transmitted=1e20*std::exp(-40.);
     close_vec(integrate_polarized_slab(dichroism,20.,{1e20,1e20,0,0}),
               {transmitted,transmitted,0,0},1e-10,"strongly attenuated mode");
+    const double aweak=std::nextafter(1.,2.);
+    const PolarizedCoefficients weak{{},{aweak,1,0,0},{}};
+    const double tw=std::exp(-(aweak-1.)*1e16);
+    close_vec(integrate_polarized_slab(weak,1e16,{1.,-1.,0.,0.}),
+              {tw,-tw,0,0},1e-14,"nearly transparent eigenmode");
     // Prather et al. 2023 Table 1 Eq. 1. The coefficients deliberately
     // violate passive absorption/emission cone constraints; formal mode
     // is explicitly reserved for these math benchmarks.
