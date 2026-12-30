@@ -53,9 +53,20 @@ PolarizedCoefficients polarized_thermal_fit(double nu,double ne,double theta,dou
                <<", nu/nu_c="<<ratio<<", cos_pitch="<<cosine<<", nu/nu_p="<<nu/plasma_freq;
         throw std::invalid_argument(message.str());
     }
+    const double X=4.5*ratio/(sine*theta*theta);
+    // Independent susceptibility integration detects a conversion-sign
+    // reversal at theta=10, nu/nu_c=210, cos(pitch)=0.5 (X about 10.91).
+    // Conservatively exclude the low-X/crossover region pending a
+    // validated replacement. X>=20 is a research guard, not a certificate
+    // of continuous accuracy over the remaining fit domain.
+    if(!std::isfinite(X)||X<20.) {
+        std::ostringstream message;
+        message<<std::setprecision(17)<<"unsupported polarized thermal Faraday conversion region: X="<<X
+               <<", theta_e="<<theta<<", nu/nu_c="<<ratio<<", cos_pitch="<<cosine;
+        throw std::invalid_argument(message.str());
+    }
     // Strict scalar guard stays in force. There is no legacy fit fallback.
     const auto [ji,ai]=thermal_synchrotron_coefficients(nu,ne,theta,b,sine);
-    const double X=4.5*ratio/(sine*theta*theta);
     const double h=std::pow(2.,11./12.)*std::pow(X,1./6.);
     const double root=std::sqrt(X);
     const double qfactor=(7*std::pow(theta,24./25.)+35)/(10*std::pow(theta,24./25.)+75);

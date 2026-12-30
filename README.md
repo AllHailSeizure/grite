@@ -139,4 +139,4 @@ See [validation/python/README.md](validation/python/README.md) for the high-prec
 
 ## Polarized slab (M2)
 
-See [the full-Stokes slab contract](docs/polarized-transfer.md) for constant-coefficient emission, absorption, Faraday rotation and conversion, including analytic benchmark conventions. This does not yet include polarized ray imaging.
+See [the full-Stokes slab contract](docs/polarized-transfer.md) for constant-coefficient emission, absorption, Faraday rotation and conversion, including analytic benchmark conventions. The provisional native polarized ray imaging path supports `polarized-riaf` and `polarized-grmhd` for the current research domain, with explicit rejections outside it. A published thermal fit is not ground truth: the independently detected conversion-sign discrepancy excludes X<20; the remaining domain is not yet continuously validated. Real KHARMA snapshot and complete benchmark verification remain open.

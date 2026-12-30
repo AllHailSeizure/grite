@@ -10,7 +10,9 @@ namespace simularity {
 // the published fractional emissivity. The fit is provisional until the
 // independent numerical domain validation is complete. Q>0 corresponds
 // to electric field parallel to the projected magnetic field (e1).
-// cos_pitch is signed for the future photon momentum.
+// cos_pitch is signed for the future photon momentum. X=4.5*(nu/nu_c)/
+// (sin(pitch)*theta_e^2) < 20 is excluded because of independently detected
+// conversion-sign discrepancy; the remaining domain is still provisional.
 PolarizedCoefficients polarized_thermal_fit(double nu_hz,double n_e,
     double theta_e,double b_gauss,double cos_pitch);
 

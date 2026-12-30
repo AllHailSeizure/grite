@@ -19,6 +19,10 @@ int main(){
     bool rejected=false;
     try{polarized_thermal_fit(nu,n,.1,b,.5);}catch(const std::invalid_argument&){rejected=true;}
     if(!rejected)throw std::runtime_error("cold polarized thermal regime was not rejected");
+    rejected=false;
+    try{polarized_thermal_fit(210*cyclotron_frequency_hz(30),1.,10.,30.,.5);}
+    catch(const std::invalid_argument& error){rejected=std::string(error.what()).find("Faraday conversion region")!=std::string::npos;}
+    if(!rejected)throw std::runtime_error("known conversion-sign failure was not rejected");
     const auto flat=CartesianObserver::from_bl(0,0,10,std::acos(0.),0);
     const auto ray=launch_polarized_ray(flat,{-1.,0.,0.});
     FluidState fluid;fluid.x=ray.ray.x;fluid.y=ray.ray.y;fluid.z=ray.ray.z;

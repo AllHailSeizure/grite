@@ -13,7 +13,7 @@ ME=9.1093837015e-28
 C=2.99792458e10
 H=6.62607015e-27
 
-@pytest.mark.parametrize("theta,ratio,cosine",[(3,100,.5),(5,100,.8),(10,100,-.5),(20,1e3,.1),(40,1e5,-.8),(100,1e6,.3)])
+@pytest.mark.parametrize("theta,ratio,cosine",[(3,100,.5),(5,100,.8),(10,500,-.5),(20,3e3,.1),(40,1e5,-.8),(100,1e6,.3)])
 def test_publication(theta,ratio,cosine):
     B=10; ne=1e4
     nc=E*B/(2*np.pi*ME*C);nu=nc*ratio
@@ -39,6 +39,11 @@ def test_publication(theta,ratio,cosine):
 def test_unsupported():
     with pytest.raises(ValueError): native.polarized_thermal_fit(2.3e11,1e5,.005,30.,.5)
     with pytest.raises(ValueError): native.polarized_thermal_fit(2.3e11,1e5,10.,30.,1.)
+    nc=E*30/(2*np.pi*ME*C)
+    # Independent susceptibility integration disagrees even on the sign of
+    # conversion at theta=10, harmonic 210, cosine=.5. Fail closed.
+    with pytest.raises(ValueError,match="Faraday conversion region"):
+        native.polarized_thermal_fit(nc*210,1.,10.,30.,.5)
 
 def test_independent_harmonic_probe():
     import json
@@ -47,6 +52,13 @@ def test_independent_harmonic_probe():
     for case in fixture["cases"]:
         B=10; ne=1e4
         nc=E*B/(2*np.pi*ME*C);nu=nc*case["ratio"]
+        X=4.5*case["ratio"]/(np.sqrt(1-case["cosine"]**2)*case["theta"]**2)
+        if X<20:
+            # Historical independent emissivity result remains in the fixture;
+            # full-Stokes state is now rejected owing to Faraday uncertainty.
+            with pytest.raises(ValueError,match="Faraday conversion region"):
+                native.polarized_thermal_fit(nu,ne,case["theta"],B,case["cosine"])
+            continue
         j,_,_=native.polarized_thermal_fit(nu,ne,case["theta"],B,case["cosine"])
         actual=np.asarray(j)[[0,1,3]]/(ne*E**2*nc/C)
         np.testing.assert_allclose(actual,case["J"],rtol=.15,atol=0.)
