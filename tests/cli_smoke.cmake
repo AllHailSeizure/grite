@@ -265,3 +265,14 @@ run_error(2 riaf --size 2 --r-g-cm 1e14 --nu-hz 2.3e11 --camera-radius-m 100 --f
 run_error(3 geometry --mass 1e-100 --x 1e-99 --y 0 --z 0)
 
 include("${CMAKE_CURRENT_LIST_DIR}/cli_runfile.cmake")
+
+# Passive slab and sign convention are part of the installed CLI contract.
+run_ok(pol polarized-slab --j-i 0 --alpha-i 0 --path-cm 0.5 --rho-v 2 --incident-i 1 --incident-q 1)
+string(JSON i GET "${pol}" stokes_nu_cgs 0)
+string(JSON q GET "${pol}" stokes_nu_cgs 1)
+string(JSON u GET "${pol}" stokes_nu_cgs 2)
+if(i LESS 0.999999999999 OR i GREATER 1.000000000001 OR q LESS 0.540302305867 OR q GREATER 0.540302305869 OR u LESS 0.841470984807 OR u GREATER 0.841470984809)
+    message(FATAL_ERROR "polarized slab Faraday rotation mismatch: ${pol}")
+endif()
+run_error(2 polarized-slab --j-i 2 --j-q 1 --alpha-i 1 --alpha-q 1.2 --path-cm 1)
+run_ok(formal polarized-slab --domain formal-benchmark --j-i 2 --j-q 1 --alpha-i 1 --alpha-q 1.2 --path-cm 1)

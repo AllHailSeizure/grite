@@ -20,6 +20,7 @@
 #include "simularity/tail.hpp"
 #include "simularity/trace.hpp"
 #include "simularity/transfer.hpp"
+#include "simularity/polarized_transfer.hpp"
 #include "simularity/worldline.hpp"
 
 #include <pybind11/numpy.h>
@@ -587,6 +588,9 @@ py::dict constants_to_dict(const CartesianConstants& c) {
 }  // namespace
 
 PYBIND11_MODULE(_native, m) {
+    m.def("integrate_polarized_slab", [](const Vec4& j,const Vec4& alpha,const Vec3& rho,double path,const Vec4& incident,bool formal){
+        return integrate_polarized_slab({j,alpha,rho},path,incident,formal ? PolarizedDomain::formal_benchmark : PolarizedDomain::passive_physical);
+    });
     m.attr("grite_version") = py::str(grite::version.data(), grite::version.size());
     m.attr("grite_revision") = py::str(grite::revision.data(), grite::revision.size());
     m.doc() = "C++20 Kerr-Schild geometry, charts, conserved quantities and camera initialization";
