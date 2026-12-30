@@ -149,12 +149,32 @@ double difference_products(double a,double b,double c,double d) {
     const double cd=c*d;
     return std::fma(a,b,-cd)+std::fma(-c,d,cd);
 }
-Vec3 faraday_cross(const ModalStokesStep& m,const Vec3& p) {
-    const auto& a=m.faraday_scaled_axis;
-    const double n=m.faraday_scaled_norm;
+Vec3 normalized_cross(const ModalStokesStep& m,const Vec3& p) {
+    const auto& a=m.scaled_axis;
+    const double n=m.scaled_norm;
     return {difference_products(a[1],p[2],a[2],p[1])/n,
             difference_products(a[2],p[0],a[0],p[2])/n,
             difference_products(a[0],p[1],a[1],p[0])/n};
+}
+Vec3 perpendicular(const ModalStokesStep& m,const Vec3& p) {
+    const auto c=normalized_cross(m,p);
+    auto pp=normalized_cross(m,c);
+    for(double& value:pp)value=-value;
+    return pp;
+}
+std::pair<double,double> half_amplitudes(const ModalStokesStep& m,const Vec4& s,
+                                        double par,const Vec3& perp) {
+    const double norm=std::hypot(s[1],s[2],s[3]);
+    if(norm==0.)return {0.5*s[0],0.5*s[0]};
+    // I-|P_parallel|=(I-|P|)+|P_perp|^2/(|P|+|P_parallel|).
+    // Use the compensated cone distance and raw-axis perpendicular
+    // residual before forming the weak incident eigenmode amplitude.
+    // An exactly aligned passive boundary now stays exactly in its mode.
+    const double norm_perp=std::hypot(perp[0],perp[1],perp[2]);
+    const double angular_loss=(norm_perp/norm)*(norm_perp/(1+std::abs(par)/norm));
+    const double weak=0.5*weak_absorption(s,norm)+0.5*angular_loss;
+    const double strong=0.5*s[0]+0.5*std::abs(par);
+    return par>=0.?std::pair{strong,weak}:std::pair{weak,strong};
 }
 Vec4 modal_action(const ModalStokesStep& m,const Vec4& incident,bool emit) {
     const Vec3 p{incident[1],incident[2],incident[3]};
@@ -162,7 +182,7 @@ Vec4 modal_action(const ModalStokesStep& m,const Vec4& incident,bool emit) {
         // Rodrigues increment, avoiding subtraction/reconstruction of
         // large parallel/perpendicular projections. The small cosine
         // change is retained independently even when cos(angle)==1.
-        const auto cross=faraday_cross(m,p),double_cross=faraday_cross(m,cross);
+        const auto cross=normalized_cross(m,p),double_cross=normalized_cross(m,cross);
         Vec4 result{m.transmission_plus*incident[0]+(emit?m.source_plus:0.),0.,0.,0.};
         for(int i=0;i<3;++i)
             result[i+1]=std::fma(m.perp_delta,double_cross[i],
@@ -183,15 +203,16 @@ Vec4 modal_action(const ModalStokesStep& m,const Vec4& incident,bool emit) {
         return result;
     }
     // Half-modes avoid overflowing I +/- P at a finite incident intensity.
-    const double plus=m.transmission_plus*(0.5*incident[0]+0.5*par)+(emit?m.source_plus:0.);
-    const double minus=m.transmission_minus*(0.5*incident[0]-0.5*par)+(emit?m.source_minus:0.);
+    // The two raw-axis cross products preserve exact parallel cancellation
+    // instead of leaving a false perturbation in a more transparent mode.
+    const auto perp=perpendicular(m,p);
+    const auto [incident_plus,incident_minus]=half_amplitudes(m,incident,par,perp);
+    const double plus=m.transmission_plus*incident_plus+(emit?m.source_plus:0.);
+    const double minus=m.transmission_minus*incident_minus+(emit?m.source_minus:0.);
     const double intensity=plus+minus,parallel=plus-minus;
-    Vec3 perp{};
-    for(int i=0;i<3;++i)perp[i]=p[i]-par*m.axis[i];
-    const auto rotated=cross3(m.axis,perp);
     Vec4 result{intensity,0,0,0};
     for(int i=0;i<3;++i)
-        result[i+1]=parallel*m.axis[i]+m.perp_cos*perp[i]+m.perp_sin*rotated[i]+(emit?m.source_perp[i]:0.);
+        result[i+1]=parallel*m.axis[i]+m.perp_cos*perp[i]+(emit?m.source_perp[i]:0.);
     return result;
 }
 // Half the difference of the two source integrals, evaluated without
@@ -267,11 +288,9 @@ StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,do
     else m.axis={1.,0.,0.};
     const double tau=checked_product(c.alpha[0],path);
     const double angle=checked_product(f,path);
-    if(m.pure_faraday) {
-        int exponent{};
-        m.faraday_scaled_norm=std::frexp(f,&exponent);
-        for(int i=0;i<3;++i)m.faraday_scaled_axis[i]=std::ldexp(c.rho[i],-exponent);
-    }
+    int exponent{};
+    m.scaled_norm=std::frexp(m.pure_faraday?f:d,&exponent);
+    for(int i=0;i<3;++i)m.scaled_axis[i]=std::ldexp(m.pure_faraday?c.rho[i]:dich[i],-exponent);
     if(std::abs(angle)>1e8) throw std::runtime_error("Faraday phase exceeds verified numerical domain");
     // Form the weak eigenvalue before multiplication; subtracting large
     // rounded optical depths destroys a nearly transparent mode.
@@ -280,8 +299,9 @@ StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,do
     const double jpar=dot3(j,m.axis);
     if(m.half_modes) {
         m.transmission_plus=plus.transmission;m.transmission_minus=minus.transmission;
-        m.source_plus=checked_product(checked_product(0.5*c.j[0]+0.5*jpar,path),plus.source_path);
-        m.source_minus=checked_product(checked_product(0.5*c.j[0]-0.5*jpar,path),minus.source_path);
+        const auto [source_plus,source_minus]=half_amplitudes(m,c.j,jpar,perpendicular(m,j));
+        m.source_plus=checked_product(checked_product(source_plus,path),plus.source_path);
+        m.source_minus=checked_product(checked_product(source_minus,path),minus.source_path);
     } else {
         m.transmission_plus=0.5*plus.transmission+0.5*minus.transmission;
         m.transmission_minus=0.5*minus.transmission*std::expm1(-2*delta);
@@ -307,7 +327,7 @@ StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,do
     if(m.pure_faraday) {
         const double hs=std::sin(angle/2);
         m.perp_delta=decay*(2*hs*hs);
-        const auto cross=faraday_cross(m,j),double_cross=faraday_cross(m,cross);
+        const auto cross=normalized_cross(m,j),double_cross=normalized_cross(m,cross);
         const double decrement=integrated_cosine_decrement(tau,angle,plus.source_path,integrated.real(),decay);
         for(int i=0;i<3;++i)
             m.source_perp[i]=checked_product(std::fma(decrement,double_cross[i],
@@ -322,9 +342,9 @@ StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,do
         for(int i=0;i<3;++i)
             m.source_perp[i]=checked_product(std::fma(source_inc,m.axis[i],scalar.source_path*j[i]),path);
     } else {
-        Vec3 jp{};for(int i=0;i<3;++i)jp[i]=j[i]-jpar*m.axis[i];
-        const auto cross=cross3(m.axis,jp);
-        for(int i=0;i<3;++i)m.source_perp[i]=checked_product(integrated.real()*jp[i]+integrated.imag()*cross[i],path);
+        const auto jp=perpendicular(m,j);
+        const double source_path=modes(tau).source_path;
+        for(int i=0;i<3;++i)m.source_perp[i]=checked_product(source_path*jp[i],path);
     }
     StokesStep result;
     result.modal=m;

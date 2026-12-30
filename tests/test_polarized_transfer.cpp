@@ -89,6 +89,16 @@ int main() {
     try{integrate_polarized_slab(rotate_polarized_basis(genuine_active,.2),1.);}
     catch(const std::invalid_argument&){active_rotated_rejected=true;}
     if(!active_rotated_rejected)throw std::runtime_error("active input was masked by rotation");
+    const PolarizedCoefficients thick_oblique{{},{25,7,24,0},{}};
+    const double oblique_transmission=std::exp(-100.);
+    const auto aligned_absorption=integrate_polarized_slab(thick_oblique,2.,{25,7,24,0});
+    close_vec(aligned_absorption,{25*oblique_transmission,7*oblique_transmission,24*oblique_transmission,0},
+              25*oblique_transmission*1e-13,"thick oblique absorbing eigenmode");
+    const auto aligned_transparent=integrate_polarized_slab(thick_oblique,2.,{25,-7,-24,0});
+    close_vec(aligned_transparent,{25,-7,-24,0},1e-13,"thick oblique transparent eigenmode");
+    const PolarizedCoefficients thick_oblique_source{{25,7,24,0},{25,7,24,0},{}};
+    close_vec(integrate_polarized_slab(thick_oblique_source,2.),
+              {.5,.14,.48,0},1e-14,"thick oblique emitting eigenmode");
     const double aweak=std::nextafter(1.,2.);
     const PolarizedCoefficients weak{{},{aweak,1,0,0},{}};
     const double tw=std::exp(-(aweak-1.)*1e16);
