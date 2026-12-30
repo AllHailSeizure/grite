@@ -48,6 +48,10 @@ Gold runs use the existing analytic benchmark medium, camera and scale constants
 
 Exit 0 means the requested operation completed, exit 2 means invalid input/unsupported CLI option, exit 3 means numerical failure. An error is reported to stderr; no partial Gold image is emitted if a ray failed. The CLI test exercises the analytic Schwarzschild and slab cases, strict cutoff, a small Gold grid, thread consistency and malformed arguments. The release pipeline also exercises the installed executable after relocating its prefix.
 
+### Portable experiment files
+
+Run a versioned, portable experiment independently of any GUI using `grite run FILE`. The [v1 run-file contract](docs/run-file-v1.md) documents every supported native parameter, relative assets and verified SHA-256 provenance. Start with the [Gold example](examples/gold-run-v1.json).
+
 ### Geometry, observer and image commands
 
 ```sh

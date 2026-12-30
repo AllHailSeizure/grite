@@ -1,4 +1,5 @@
 #include <grite/version.hpp>
+#include "runfile.hpp"
 #include <simularity/camera.hpp>
 #include <simularity/batch.hpp>
 #include <simularity/disc_trace.hpp>
@@ -32,6 +33,7 @@ using namespace simularity;
 
 constexpr std::string_view help = R"HELP(GRITE: standalone C++ radiative transfer and ray tracing
 Usage:
+  grite run FILE   (versioned portable JSON experiment)
   grite geometry --x X --y Y --z Z [--mass M --a A --charge Q]
   grite observer --r R [--mass M --a A --charge Q --theta-deg T --phi-deg P --observer MODEL]
   grite trace-history [trace options]
@@ -74,6 +76,7 @@ Exit: 0 success, 2 invalid arguments/input, 3 numerical/solver failure.
 
 class Arguments {
 public:
+    explicit Arguments(std::map<std::string,std::string> values): values_(std::move(values)) {}
     Arguments(int argc, char** argv) {
         for (int i = 2; i < argc; i += 2) {
             const std::string flag = argv[i];
@@ -164,6 +167,8 @@ void json_number(std::ostream& out, const std::optional<double>& x) {
     else out << "null";
 }
 
+const grite_run::RunFile* active_run = nullptr; // Single-command CLI, not a library global.
+
 void header(std::ostream& out, std::string_view command) {
     out << "{\"schema_version\":1,\"engine\":\"GRITE\",\"engine_version\":";
     json_string(out, grite::version);
@@ -171,6 +176,7 @@ void header(std::ostream& out, std::string_view command) {
     json_string(out, grite::revision);
     out << ",\"command\":";
     json_string(out, command);
+    if (active_run) grite_run::write_provenance(out, *active_run);
 }
 
 int trace_command(Arguments& args, std::ostream& out, bool history = false) {
@@ -527,7 +533,13 @@ int batch_command(Arguments& args,std::ostream& out) {
     BatchTraceOptions opt; trace_options(args,opt.trace); opt.workers=args.integer("--workers",1);
     positive(opt.workers,"workers");
     if(opt.workers>256)throw std::invalid_argument("workers limit 256");
-    std::ifstream file(args.text("--directions")); file.imbue(std::locale::classic());
+    const auto path=args.text("--directions");
+    std::ifstream direct;
+    std::unique_ptr<grite_run::VerifiedAsset> asset;
+    if(active_run) asset=std::make_unique<grite_run::VerifiedAsset>(active_run->assets.at("directions"));
+    else direct.open(path);
+    std::istream& file=asset?asset->stream():direct;
+    file.imbue(std::locale::classic());
     args.finish(); if (!file) throw std::invalid_argument("cannot open direction file");
     std::vector<Vec3> directions; std::string line;
     while (std::getline(file,line)) {
@@ -540,6 +552,7 @@ int batch_command(Arguments& args,std::ostream& out) {
         directions.push_back(d);
     }
     if (!file.eof()) throw std::invalid_argument("direction file read failed");
+    if(asset) asset->verify();
     const auto batch=trace_directions_batch(camera,directions,opt);
     header(out,"trace-batch"); out << ",\"observer\":"; camera_json(out,camera);
     out << ",\"workers\":" << opt.workers << ",\"rtol\":" << opt.trace.rtol << ",\"atol\":" << opt.trace.atol << ",\"lam_max\":" << opt.trace.lam_max << ",\"nfev_max\":" << opt.trace.nfev_max << ",\"rays\":[";
@@ -665,7 +678,12 @@ int analytic_image_command(Arguments& args,std::ostream& out,bool jet) {
 // Coordinates are native code coordinates; primitive order is rho,u,U1,U2,U3,B1,B2,B3.
 int snapshot_command(Arguments& args,std::ostream& out) {
     const auto path=args.text("--snapshot");
-    std::ifstream f(path); f.imbue(std::locale::classic());
+    std::ifstream direct;
+    std::unique_ptr<grite_run::VerifiedAsset> asset;
+    if(active_run) asset=std::make_unique<grite_run::VerifiedAsset>(active_run->assets.at("snapshot"));
+    else direct.open(path);
+    std::istream& f=asset?asset->stream():direct;
+    f.imbue(std::locale::classic());
     if(!f) throw std::invalid_argument("cannot open snapshot");
     auto word=[&](){std::string v;if(!(f>>v))throw std::invalid_argument("truncated snapshot");return v;};
     auto num=[&](){double v;if(!(f>>v)||!std::isfinite(v))throw std::invalid_argument("invalid snapshot number");return v;};
@@ -694,6 +712,7 @@ int snapshot_command(Arguments& args,std::ostream& out) {
     std::vector<double> data; data.reserve(count);
     for(std::size_t i=0;i<count;++i){const auto v=num();if(i%8<2&&v<0)throw std::invalid_argument("negative density/internal energy");data.push_back(v);}
     std::string extra;if(f>>extra || !f.eof())throw std::invalid_argument("unexpected trailing snapshot data");
+    if(asset) asset->verify();
     grid.bind_owned(std::move(data));
     const double rh=args.number("--r-high",kDefaultRHigh),rl=args.number("--r-low",kDefaultRLow),
         sigma=args.number("--sigma-cut",kDefaultSigmaCut),ge=args.number("--gamma-electron",kGammaElectron),gp=args.number("--gamma-proton",kGammaProton);
@@ -727,14 +746,21 @@ int main(int argc, char** argv) {
         std::cerr << help;
         return 2;
     }
-    const std::string_view cmd = argv[1];
+    std::string_view cmd = argv[1];
     if (argc == 3 && std::string_view(argv[2]) == "--help" &&
-        (cmd == "trace" || cmd == "slab" || cmd == "gold" || cmd == "geometry" || cmd == "observer" || cmd == "trace-history" || cmd == "trace-batch" || cmd == "disc" || cmd == "riaf" || cmd == "jet" || cmd == "grmhd")) {
+        (cmd == "run" || cmd == "trace" || cmd == "slab" || cmd == "gold" || cmd == "geometry" || cmd == "observer" || cmd == "trace-history" || cmd == "trace-batch" || cmd == "disc" || cmd == "riaf" || cmd == "jet" || cmd == "grmhd")) {
         std::cout << help;
         return 0;
     }
     try {
-        Arguments args(argc, argv);
+        std::optional<grite_run::RunFile> run;
+        if (cmd == "run") {
+            if (argc != 3) throw std::invalid_argument("run expects exactly one file path");
+            run = grite_run::load(argv[2]);
+            active_run = &*run;
+            cmd = run->command;
+        }
+        Arguments args = run ? Arguments(run->arguments) : Arguments(argc, argv);
         if (cmd == "trace") return trace_command(args, std::cout);
         if (cmd == "slab") return slab_command(args, std::cout);
         if (cmd == "gold") return gold_command(args, std::cout);
