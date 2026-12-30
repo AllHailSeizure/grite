@@ -146,16 +146,17 @@ Vec4 modal_action(const ModalStokesStep& m,const Vec4& incident,bool emit) {
     const double par=dot3(p,m.axis);
     // Half-modes avoid overflowing I +/- P at a finite incident intensity.
     double intensity,parallel;
-    if(m.dichroic) {
+    if(m.half_modes) {
         const double plus=m.transmission_plus*(0.5*incident[0]+0.5*par)+(emit?m.source_plus:0.);
         const double minus=m.transmission_minus*(0.5*incident[0]-0.5*par)+(emit?m.source_minus:0.);
         intensity=plus+minus;
         parallel=plus-minus;
     } else {
-        // Faraday rotation alone cannot couple intensity to polarization.
-        // Do not recover a weak parallel component by subtracting large I.
-        intensity=m.transmission_plus*incident[0]+(emit?m.source_plus:0.);
-        parallel=m.transmission_plus*par+(emit?m.source_minus:0.);
+        // For nearly equal transmissions, evaluate symmetric/antisymmetric
+        // coefficients directly. Do not recover weak polarization by
+        // subtracting large half-modes. Pure Faraday has exactly zero diff.
+        intensity=std::fma(m.transmission_minus,par,m.transmission_plus*incident[0])+(emit?m.source_plus:0.);
+        parallel=std::fma(m.transmission_minus,incident[0],m.transmission_plus*par)+(emit?m.source_minus:0.);
     }
     Vec3 perp{};
     for(int i=0;i<3;++i)perp[i]=p[i]-par*m.axis[i];
@@ -165,9 +166,32 @@ Vec4 modal_action(const ModalStokesStep& m,const Vec4& incident,bool emit) {
         result[i+1]=parallel*m.axis[i]+m.perp_cos*perp[i]+m.perp_sin*rotated[i]+(emit?m.source_perp[i]:0.);
     return result;
 }
+// Half the difference of the two source integrals, evaluated without
+// subtracting nearly equal values: -integral_0^1 exp(-tau*t)sinh(delta*t)dt.
+// On the compact |tau|<=5, delta<=1/4 domain, 16-point Gauss-Legendre
+// integrates the smooth function to binary64 precision. At larger |tau|
+// use the analytic, cancellation-safe exponential identity.
+double thin_source_difference(double tau,double delta,double plus_depth,
+                              const ModeIntegrals& minus) {
+    if(delta==0.) return 0.;
+    if(std::abs(tau)>5.) {
+        return (minus.transmission*(-std::expm1(-2*delta))-2*delta*minus.source_path)/(2*plus_depth);
+    }
+    constexpr std::array<double,8> x{.09501250983763744,.2816035507792589,.4580167776572274,.6178762444026438,
+        .755404408355003,.8656312023878318,.9445750230732326,.9894009349916499};
+    constexpr std::array<double,8> w{.1894506104550685,.1826034150449236,.1691565193950025,.1495959888165767,
+        .1246289712555339,.09515851168249278,.06225352393864789,.02715245941175409};
+    double sum=0.;
+    for(int i=0;i<8;++i) {
+        const double lo=(1-x[i])/2,hi=(1+x[i])/2;
+        sum+=w[i]*(std::exp(-tau*lo)*std::sinh(delta*lo)+std::exp(-tau*hi)*std::sinh(delta*hi));
+    }
+    return -.5*sum;
+}
 StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,double f) {
     ModalStokesStep m;
-    m.dichroic=d>0.;
+    const double delta=checked_product(d,path);
+    m.half_modes=delta>0.25;
     const Vec3 dich{c.alpha[1],c.alpha[2],c.alpha[3]};
     const Vec3 j{c.j[1],c.j[2],c.j[3]};
     if(d>0.) for(int i=0;i<3;++i)m.axis[i]=dich[i]/d;
@@ -178,11 +202,21 @@ StokesStep commuting_step(const PolarizedCoefficients& c,double path,double d,do
     if(std::abs(angle)>1e8) throw std::runtime_error("Faraday phase exceeds verified numerical domain");
     // Form the weak eigenvalue before multiplication; subtracting large
     // rounded optical depths destroys a nearly transparent mode.
-    const auto plus=modes(checked_product(c.alpha[0]+d,path)),minus=modes(checked_product(weak_absorption(c.alpha,d),path));
-    m.transmission_plus=plus.transmission;m.transmission_minus=minus.transmission;
+    const double plus_depth=checked_product(c.alpha[0]+d,path),minus_depth=checked_product(weak_absorption(c.alpha,d),path);
+    const auto plus=modes(plus_depth),minus=modes(minus_depth);
     const double jpar=dot3(j,m.axis);
-    m.source_plus=checked_product(checked_product(m.dichroic?0.5*c.j[0]+0.5*jpar:c.j[0],path),plus.source_path);
-    m.source_minus=checked_product(checked_product(m.dichroic?0.5*c.j[0]-0.5*jpar:jpar,path),minus.source_path);
+    if(m.half_modes) {
+        m.transmission_plus=plus.transmission;m.transmission_minus=minus.transmission;
+        m.source_plus=checked_product(checked_product(0.5*c.j[0]+0.5*jpar,path),plus.source_path);
+        m.source_minus=checked_product(checked_product(0.5*c.j[0]-0.5*jpar,path),minus.source_path);
+    } else {
+        m.transmission_plus=0.5*plus.transmission+0.5*minus.transmission;
+        m.transmission_minus=0.5*minus.transmission*std::expm1(-2*delta);
+        const double avg=0.5*plus.source_path+0.5*minus.source_path;
+        const double diff=thin_source_difference(tau,delta,plus_depth,minus);
+        m.source_plus=checked_product(std::fma(diff,jpar,avg*c.j[0]),path);
+        m.source_minus=checked_product(std::fma(diff,c.j[0],avg*jpar),path);
+    }
     const double decay=std::exp(-tau);
     m.perp_cos=decay*std::cos(angle);m.perp_sin=decay*std::sin(angle);
     std::complex<double> integrated;

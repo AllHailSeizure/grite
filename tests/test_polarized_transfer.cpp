@@ -32,6 +32,16 @@ int main() {
     close_vec(integrate_polarized_slab(conversion,0.5,{1e20,1,0,0}),{1e20,1,0,0},0,"weak Faraday-parallel incident");
     const PolarizedCoefficients conversion_source{{1e20,1,0,0},{},{1,0,0}};
     close_vec(integrate_polarized_slab(conversion_source,1.),{1e20,1,0,0},0,"weak Faraday-parallel source");
+    const PolarizedCoefficients thin_dichroism{{},{1e-20,1e-20,0,0},{}};
+    close_vec(integrate_polarized_slab(thin_dichroism,1.,{1e20,0,0,0}),
+              {1e20,0.5e20*std::expm1(-2e-20),0,0},2e-15,"thin dichroic incident");
+    const PolarizedCoefficients thin_source{{1e20,0,0,0},{1e-20,1e-20,0,0},{}};
+    // Exact Taylor limit Q=-j_I delta/2+O(delta^2), correction < 1e-20.
+    close_vec(integrate_polarized_slab(thin_source,1.),{1e20,-.5,0,0},2e-15,"thin dichroic source");
+    const PolarizedCoefficients high_tau_weak_dichroism{{1e20,0,0,0},{10,1e-20,0,0},{}};
+    // Exact high-precision derivative of (1-exp(-tau))/tau at tau=10.
+    close(integrate_polarized_slab(high_tau_weak_dichroism,1.)[1],
+          (11*std::exp(-10.)-1)/100.,2e-16,"thick I weak dichroic source");
     const PolarizedCoefficients dichroism{{},{1,1,0,0},{}};
     const double transmitted=1e20*std::exp(-40.);
     close_vec(integrate_polarized_slab(dichroism,20.,{1e20,1e20,0,0}),
