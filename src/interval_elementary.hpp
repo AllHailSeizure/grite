@@ -4,6 +4,7 @@
 // ulp quality of libm transcendental functions. No general-purpose domain.
 #include "radial_interval.hpp"
 #include <numbers>
+#include <array>
 namespace interval_elementary {
 using radial_interval::I;
 using radial_interval::down;
@@ -30,8 +31,8 @@ inline I sqrt(I a){
     return I(l,h);
 }
 inline I pi(){return I(0x1.921fb54442d18p+1,0x1.921fb54442d19p+1);}
-inline I halfpi(){return pi()*I(.5);}
-inline I quarterpi(){return pi()*I(.25);}
+inline I halfpi(){static const I value=[](){radial_interval::require_ieee();return pi()*I(.5);}();return value;}
+inline I quarterpi(){static const I value=[](){radial_interval::require_ieee();return pi()*I(.25);}();return value;}
 inline I log_series(I w){
     if(w.lo<0||w.hi>0.334)throw std::domain_error("log series outside bounded domain");
     I w2=square(w),term=w,total;
@@ -72,10 +73,22 @@ inline std::pair<I,I> small_sincos(I x){
     double ec=abs_range(ct*x2/I(25*26)).hi;
     return {ss+I(-es,es),cc+I(-ec,ec)};
 }
+inline const std::array<I,49>& quadrant_boundaries(){
+    // Same outward interval construction, cached within strict IEEE mode.
+    static const auto value=[](){
+        // Never poison a process-wide cache on its first call under a
+        // non-admitted floating-point mode. A failed init can be retried.
+        radial_interval::require_ieee();
+        std::array<I,49> q;
+        for(int k=-24;k<=24;++k)q[k+24]=I(k)*halfpi();
+        return q;
+    }();
+    return value;
+}
 inline std::pair<I,I> sincos_scalar(double x){
     if(!std::isfinite(x)||std::abs(x)>32)throw std::domain_error("trig domain bounded");
     int k=int(std::nearbyint(x/(std::numbers::pi/2)));
-    auto [s,c]=small_sincos(sub(I(x),I(k)*halfpi()));
+    auto [s,c]=small_sincos(sub(I(x),quadrant_boundaries()[k+24]));
     switch((k%4+4)%4){case 0:return {s,c};case 1:return {c,-s};case 2:return {-s,-c};default:return {-c,s};}
 }
 inline I trig(I x,bool cosine){
@@ -85,7 +98,7 @@ inline I trig(I x,bool cosine){
     double lo=std::min(l.lo,h.lo),hi=std::max(l.hi,h.hi);
     for(int k=-24;k<=24;++k){
         if(cosine?(k%2!=0):(k%2==0))continue;
-        I p=I(k)*halfpi();
+        const I& p=quadrant_boundaries()[k+24];
         if(p.hi<x.lo||p.lo>x.hi)continue;
         int q=(k%4+4)%4;
         bool pos=cosine?q==0:q==1;
