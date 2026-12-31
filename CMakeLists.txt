@@ -100,6 +100,13 @@ if(GRITE_BUILD_TESTS)
     add_test(NAME grite_scalar_transfer_map_tests COMMAND grite_scalar_transfer_map_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/scalar-native-cases.txt")
 
+    # FMKS interval research controls; no runtime or installed header.
+    add_executable(grite_fmks_interval_tests validation/tools/test_fmks_interval.cpp)
+    target_include_directories(grite_fmks_interval_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(grite_fmks_interval_tests PRIVATE simularity_core)
+    add_test(NAME grite_fmks_interval_tests COMMAND grite_fmks_interval_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/interval-elementary-cases.txt")
+
     add_executable(simularity_trace_tests tests/test_trace.cpp)
     target_link_libraries(simularity_trace_tests PRIVATE simularity_core)
     add_test(NAME simularity_trace_tests COMMAND simularity_trace_tests)
@@ -184,11 +191,18 @@ option(GRITE_INSTALL "Install GRITE headers, archive and CMake package" ${_grite
 # Optional development/downstream adapter. Default native build never
 # searches for Python or pybind11.
 option(GRITE_BUILD_PYTHON_BINDINGS "Build optional pybind11 adapter" OFF)
+option(GRITE_BUILD_FMKS_DIAGNOSTICS "Enable opt-in FMKS validation bindings only" OFF)
+if(GRITE_BUILD_FMKS_DIAGNOSTICS AND NOT GRITE_BUILD_PYTHON_BINDINGS)
+    message(FATAL_ERROR "FMKS diagnostic bindings require GRITE_BUILD_PYTHON_BINDINGS=ON")
+endif()
 if(GRITE_BUILD_PYTHON_BINDINGS)
     find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
     find_package(pybind11 CONFIG REQUIRED)
     pybind11_add_module(_native MODULE bindings/native.cpp)
     target_link_libraries(_native PRIVATE GRITE::core)
+    if(GRITE_BUILD_FMKS_DIAGNOSTICS)
+        target_compile_definitions(_native PRIVATE GRITE_FMKS_DIAGNOSTICS=1)
+    endif()
 endif()
 
 if(GRITE_INSTALL)
