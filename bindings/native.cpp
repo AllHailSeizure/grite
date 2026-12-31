@@ -1,3 +1,7 @@
+#ifdef GRITE_FMKS_DIAGNOSTICS
+#include "../src/native_sigma_interval.hpp"
+#include "../src/native_grid_transitions.hpp"
+#endif
 #include "grite/version.hpp"
 #include "simularity/batch.hpp"
 #include "simularity/camera.hpp"
@@ -2336,4 +2340,48 @@ PYBIND11_MODULE(_native, m) {
         py::arg("flux"),
         py::arg("delta_omega_sr")
     );
+#ifdef GRITE_FMKS_DIAGNOSTICS
+    // Experimental validation only; not a production transfer route.
+    m.def("_diagnostic_sigma_bounds",
+        [](const PyGrmhdMedium& medium, py::array_t<double, py::array::c_style|py::array::forcecast> y_old,
+           py::array_t<double, py::array::c_style|py::array::forcecast> F,double lo,double hi,bool clip) {
+            if(y_old.ndim()!=1||y_old.shape(0)!=3||F.ndim()!=2||F.shape(0)!=7||F.shape(1)!=3
+               ||!(lo>=0&&hi>=lo&&hi<=1))throw std::invalid_argument("dense sigma input");
+            auto y=y_old.unchecked<1>();auto f=F.unchecked<2>();
+            std::array<radial_interval::P,3> p;Vec3 mid{};
+            for(int j=0;j<3;++j){
+                std::array<double,7> row;for(int k=0;k<7;++k)row[k]=f(k,j);
+                p[j]=radial_interval::dense_component(y(j),row);
+                double u=(lo+hi)*.5,z=0;
+                for(int k=6;k>=0;--k)z=(z+row[k])*(((6-k)%2==0)?u:(1-u));
+                mid[j]=z+y(j);
+            }
+            sigma_interval::Context ctx(medium.plasma);
+            auto result=sigma_interval::bound(ctx,p,lo,hi,mid,clip);
+            py::dict out;
+            out["outside"]=result.outside;
+            out["clipped"]=result.clipped;
+            out["value"]=std::array<double,2>{result.bound.v.lo,result.bound.v.hi};
+            out["derivative"]=std::array<double,2>{result.bound.d.lo,result.bound.d.hi};
+            return out;
+        },py::arg("medium"),py::arg("y_old"),py::arg("F"),py::arg("lo"),py::arg("hi"),
+        py::arg("clip_domain")=false);
+
+    m.def("_diagnostic_grid_transitions",
+        [](const PyGrmhdMedium& medium, py::array_t<double, py::array::c_style|py::array::forcecast> y_old,
+           py::array_t<double, py::array::c_style|py::array::forcecast> F,double end,double tol) {
+            if(y_old.ndim()!=1||y_old.shape(0)!=3||F.ndim()!=2||F.shape(0)!=7||F.shape(1)!=3)
+                throw std::invalid_argument("dense transition input");
+            auto y=y_old.unchecked<1>();auto f=F.unchecked<2>();
+            std::array<double,3> yy;std::array<std::array<double,7>,3> ff;
+            for(int j=0;j<3;++j){yy[j]=y(j);for(int k=0;k<7;++k)ff[j][k]=f(k,j);}
+            sigma_interval::Context ctx(medium.plasma);grid_transitions::Curve curve(ctx,yy,ff);
+            auto r=grid_transitions::locate(curve,end,tol);
+            py::list hits;
+            for(auto a:r.hits){py::dict item;item["axis"]=a.e.axis;item["kind"]=a.e.kind;item["index"]=a.e.index;
+                item["lo"]=a.lo;item["hi"]=a.hi;item["unique"]=a.proved_unique;hits.append(item);}
+            py::dict out;out["hits"]=hits;out["unresolved"]=r.unresolved;out["evaluations"]=r.evaluations;return out;
+        });
+
+#endif // GRITE_FMKS_DIAGNOSTICS
 }
