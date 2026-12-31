@@ -88,6 +88,11 @@ if(GRITE_BUILD_TESTS)
     add_test(NAME grite_radial_interval_tests COMMAND grite_radial_interval_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/radial-native-cases.txt")
 
+    add_executable(grite_radial_exact_dyadic_tests validation/tools/test_radial_exact_dyadic.cpp)
+    target_link_libraries(grite_radial_exact_dyadic_tests PRIVATE simularity_core)
+    add_test(NAME grite_radial_exact_dyadic_tests COMMAND grite_radial_exact_dyadic_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/radial-dyadic-signs.txt")
+
     add_executable(simularity_trace_tests tests/test_trace.cpp)
     target_link_libraries(simularity_trace_tests PRIVATE simularity_core)
     add_test(NAME simularity_trace_tests COMMAND simularity_trace_tests)

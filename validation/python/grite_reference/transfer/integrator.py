@@ -203,9 +203,9 @@ def _has_escaped(
     radius = _radius(geometry, state)
     if radius < r_escape:
         return False
-    if seen_inside:
+    if seen_inside or radius <= start_radius + 1e-6:
         return _future_outward(geometry, state)
-    return radius > start_radius + 1e-6 or radius >= r_escape
+    return True
 
 
 def _boundary_time(geometry, dense, start, end, radius, *, inward):
@@ -321,6 +321,8 @@ def integrate_ray(
         raise ValueError("optical-depth cutoff must be positive")
     if r_g_cm <= 0.0 or nu_obs_hz <= 0.0:
         raise ValueError("gravitational radius and observed frequency must be positive")
+    if r_emit is not None and (not math.isfinite(r_emit) or r_emit <= 0.0):
+        raise ValueError("emitting radius must be positive and finite")
     if n_sub < 1:
         raise ValueError("substep count must be positive")
     state = np.asarray(state0, dtype=float).copy()
@@ -391,9 +393,19 @@ def integrate_ray(
             if t1 <= t0:
                 continue
             dense = solution.sol
-            for sub in range(n_sub):
-                lam_start = t0 + sub / n_sub * (t1 - t0)
-                lam_end = t0 + (sub + 1) / n_sub * (t1 - t0)
+            emitter = None
+            if r_emit is not None:
+                from grite_reference.transfer._radial_events import plan
+                emitter=plan(dense.interpolants[index],geometry.a,r_emit,t1)
+            from heapq import merge
+            uniform=(t1 if k==n_sub else t0+k/n_sub*(t1-t0) for k in range(n_sub+1))
+            roots=() if emitter is None else (r for r in emitter.roots if t0<r<t1)
+            panels=merge(uniform,roots)
+            previous=next(panels)
+            for panel_end in panels:
+                if panel_end<=previous:continue
+                lam_start,lam_end=previous,panel_end
+                previous=panel_end
                 sb = dense(lam_end)
                 r_end = _radius(geometry, sb)
                 captured = (not geometry.flat) and r_end <= r_stop
@@ -421,10 +433,11 @@ def integrate_ray(
                     geometric_mass=geometry.M if geometry.M > 0.0 else 1.0,
                     nu_unit_hz=nu_obs_hz,
                 )
+                emitting=emitter is None or emitter.inside(lam_start+.5*(lam_end-lam_start))
                 def sample_at(t):
-                    mid = dense(lam_start + t)
-                    if r_emit is not None and _radius(geometry, mid) > r_emit:
+                    if not emitting:
                         return 0.0, 0.0
+                    mid = dense(lam_start + t)
                     j_inv, alpha_inv, _nu = _sample_invariants(
                         geometry, medium, mid, observer_u, nu_obs_hz
                     )
@@ -446,16 +459,6 @@ def integrate_ray(
                         clipped = _clip_step_to_cutoff(tau, alpha_inv, step, tau_cut)
                         if clipped < step and step - clipped > 1e-12 * step:
                             refining = True
-                            if r_emit is not None and _radius(geometry, dense(lam_start + cursor)) > r_emit:
-                                # Locate entry to the known emitter instead
-                                # of repeatedly taking microscopic vacuum steps.
-                                entry = _boundary_time(geometry, dense, lam_start + cursor,
-                                                       lam_start + midpoint, r_emit, inward=True) - lam_start
-                                if entry <= cursor or entry > interval_length:
-                                    raise RuntimeError("optical-depth cutoff cannot be resolved")
-                                cursor = entry
-                                n_steps += 1
-                                break
                             # The first estimate also handles constant-opacity
                             # slabs exactly. If a further resampled estimate
                             # contracts slowly, make geometric progress instead
