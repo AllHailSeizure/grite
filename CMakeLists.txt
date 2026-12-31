@@ -82,6 +82,12 @@ if(GRITE_BUILD_TESTS)
     target_link_libraries(simularity_dop853_tests PRIVATE simularity_core)
     add_test(NAME simularity_dop853_tests COMMAND simularity_dop853_tests)
 
+    # Validation-only radial root isolation; no installed runtime dependency.
+    add_executable(grite_radial_interval_tests validation/tools/test_radial_interval.cpp)
+    target_link_libraries(grite_radial_interval_tests PRIVATE simularity_core)
+    add_test(NAME grite_radial_interval_tests COMMAND grite_radial_interval_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/radial-native-cases.txt")
+
     add_executable(simularity_trace_tests tests/test_trace.cpp)
     target_link_libraries(simularity_trace_tests PRIVATE simularity_core)
     add_test(NAME simularity_trace_tests COMMAND simularity_trace_tests)
