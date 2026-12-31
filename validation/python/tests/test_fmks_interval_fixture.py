@@ -56,3 +56,23 @@ def test_recorded_branch_replay_schema_and_counts():
                for r in rays for h in r["principal_branch_hits"])
     assert sum(q["count"] for r in rays for q in r["grid_hits_by_axis_kind"] if q["kind"]==0)==2707
     assert [len(r["sigma_windows_merged_same_segment"]) for r in rays]==[7,8,1]
+
+
+def test_recorded_optimization_replay_preserves_interval_inventory():
+    import json
+    path=Path(__file__).resolve().parents[1]/"fixtures/m87-fmks-optimization-summary.json"
+    record=json.loads(path.read_text())
+    assert record["snapshot_sha256"]=="970c20083689e64addda326d9c6c0c7f143852779a45c0fc471fb6ffaae2fd10"
+    assert record["guarded_replay_sha256"]=="705e6fd4fc1d6bc7025c373cbf369209503532cdf03bc24566abf84b464a5254"
+    rows=record["fixed_path_rows"]
+    assert [r["ray"] for r in rows]==[[35,24],[22,24],[32,32]]
+    assert [r["grid_hits"] for r in rows]==[937,1031,752]
+    assert [r["sigma_windows"] for r in rows]==[157,216,150]
+    assert all(r["grid_unresolved"]==r["sigma_unresolved"]==0 for r in rows)
+    assert all(set(r["exact_match_fields"])=={
+        "terminal","segments","hits","sigma_windows","grid_unresolved","sigma_unresolved"} for r in rows)
+    image=record["historical_exploratory_whole_image"]
+    assert image["v9_sha256"]=="ba6cb9657d39285ca5e76ff14bd8eaf83b19c13eacff3fcb5b5940115d9a298e"
+    assert image["rays"]==256 and image["failures_v9"]==image["failures_v6"]==0
+    assert all(m["stop_mismatches"]==m["branch_possible"]==0 and m["branch_roots"]==347 for m in image["metrics"])
+    assert all(m["source_L1_relative"]<3e-10 and m["tau_L1_relative"]<3e-10 for m in image["metrics"])

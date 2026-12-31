@@ -15,6 +15,7 @@ struct Curve{
     std::array<std::array<double,7>,3> f;
     std::array<radial_interval::P,3> p;
     std::map<std::pair<double,double>,Box> cache;
+    std::map<std::tuple<double,double,int>,D> axis_cache;
     std::size_t evaluations=0,max_evaluations=20000;
     Curve(const Context& c,const std::array<double,3>& yy,const std::array<std::array<double,7>,3>& ff)
       :ctx(c),y(yy),f(ff),p{radial_interval::dense_component(y[0],f[0]),radial_interval::dense_component(y[1],f[1]),radial_interval::dense_component(y[2],f[2])}{}
@@ -34,13 +35,42 @@ struct Curve{
     }
     D coord(const Box&b,int axis)const{return axis==0?b.x1:axis==1?b.x2:b.x3;}
     D value(double a,double b,Event e){
-        const Box& b0=box(a,b);
-        if(e.kind==3){
-            if(b0.azimuth_T.v.hi>=0)
-                throw std::domain_error("principal branch relevance unresolved");
-            return b0.azimuth_O;
+        // Candidate inventory still checks a full coordinate box. Component
+        // evaluation is only for event refinement inside a parent box that
+        // passed that admission check; this is not a general inverse or
+        // route-classification oracle. Reuse the exact component formulas.
+        D x;
+        const auto full=cache.find({a,b});
+        if(full!=cache.end()||e.axis==1){
+            const auto& b0=full!=cache.end()?full->second:box(a,b);
+            if(e.kind==3){
+                if(b0.azimuth_T.v.hi>=0)throw std::domain_error("principal branch relevance unresolved");
+                return b0.azimuth_O;
+            }
+            x=coord(b0,e.axis);
+        }else{
+            const int component=e.kind==3?3:e.axis;
+            auto key=std::tuple{a,b,component};auto found=axis_cache.find(key);
+            if(found!=axis_cache.end())x=found->second;
+            else{
+                if(evaluations>=max_evaluations)throw std::overflow_error("grid transition evaluation budget");
+                ++evaluations;auto raw=radial_coordinates(ctx,p,a,b);
+                if(component==0)x=log(raw.r);
+                else{
+                    auto [T,O]=azimuth_components(ctx,raw);
+                    if(component==3){
+                        if(T.v.hi>=0)throw std::domain_error("principal branch relevance unresolved");
+                        x=O;
+                    }else{
+                        auto m=mid(a+.5*(b-a));
+                        auto anchor=simularity::grmhd_cartesian_to_native(ctx.c,ctx.g,m[0],m[1],m[2]);
+                        x=azimuth_coordinate(T,O,anchor[2]);
+                    }
+                }
+                axis_cache.emplace(key,x);
+            }
+            if(e.kind==3)return x;
         }
-        D x=coord(b0,e.axis);
         if(e.kind==1)return x-ctx.grid.startx[e.axis];
         if(e.kind==2)return x-ctx.grid.stopx()[e.axis];
         if(e.axis==2){

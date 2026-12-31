@@ -108,6 +108,11 @@ if(GRITE_BUILD_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/interval-elementary-cases.txt"
         "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/fmks-coefficient-bounds.txt")
 
+    add_executable(grite_fmks_axis_cache_tests validation/tools/test_fmks_axis_cache.cpp)
+    target_include_directories(grite_fmks_axis_cache_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(grite_fmks_axis_cache_tests PRIVATE simularity_core)
+    add_test(NAME grite_fmks_axis_cache_tests COMMAND grite_fmks_axis_cache_tests)
+
     add_executable(simularity_trace_tests tests/test_trace.cpp)
     target_link_libraries(simularity_trace_tests PRIVATE simularity_core)
     add_test(NAME simularity_trace_tests COMMAND simularity_trace_tests)

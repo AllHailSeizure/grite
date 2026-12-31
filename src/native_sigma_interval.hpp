@@ -49,6 +49,7 @@ struct Context{
     const simularity::GrmhdGrid& grid;
     double sigma_cut,r_high,r_low,gamma_e,gamma_p,b_unit,rho_unit;
     I norm, e_start, slope;
+    Theta theta_at_zero,theta_at_one;
     Context(const simularity::GrmhdPlasma&p):
         c(p.coords),g(p.geometry),grid(p.grid),sigma_cut(p.sigma_cut),r_high(p.r_high),r_low(p.r_low),gamma_e(p.gamma_electron),gamma_p(p.gamma_proton),b_unit(p.units.b_unit),rho_unit(p.units.rho_unit){
         radial_interval::require_ieee();
@@ -76,6 +77,7 @@ struct Context{
         e_start=interval_elementary::exp(I(.5)*I(c.startx1));
         slope=I(std::min((I(std::numbers::pi)*I(c.hslope)).lo,(I(2)*norm).lo));
         if(slope.lo<=0)throw std::domain_error("colatitude map slope not positive");
+        theta_at_zero=theta(D(0));theta_at_one=theta(D(1));
     }
     Theta theta(D t)const{
         D pi0(std::numbers::pi),y=2*t-1,w=pow(y/c.poly_xt,14);
@@ -92,9 +94,8 @@ inline I angle_point(double y,double x){
     if(x>0)return q;
     return y>=0?q+pi():sub(q,pi());
 }
-struct Box {D x1,x2,x3,r,ct,s2,blend,azimuth_T,azimuth_O;};
-inline Box coordinate_box(const Context& ctx,const std::array<radial_interval::P,3>& p,
-                          double lo,double hi,const simularity::Vec3& mid){
+struct RadialCoordinates{D X,Y,Z,r;};
+inline RadialCoordinates radial_coordinates(const Context& ctx,const std::array<radial_interval::P,3>& p,double lo,double hi){
     if (!(0<=lo && lo<=hi && hi<=1))
         throw std::invalid_argument("invalid dense interval");
     D u(I(lo,hi),I(1));D X=hd(p[0],u),Y=hd(p[1],u),Z=hd(p[2],u);
@@ -103,6 +104,23 @@ inline Box coordinate_box(const Context& ctx,const std::array<radial_interval::P
     // spin is a represented double; compute its square with enclosing arithmetic.
     D a2= sq(D(a));S=sq(X)+sq(Y)+sq(Z)-a2;
     D r=sqrt(.5*(S+sqrt(sq(S)+4*a2*sq(Z))));
+    return {X,Y,Z,r};
+}
+inline std::pair<D,D> azimuth_components(const Context&ctx,const RadialCoordinates& raw){
+    return {raw.r*raw.X+ctx.c.a*raw.Y,raw.r*raw.Y-ctx.c.a*raw.X};
+}
+inline D azimuth_coordinate(D T,D O,double pm){
+    double c=std::cos(pm),s=std::sin(pm);
+    D Tr=T*c+O*s,Or=O*c-T*s;
+    if(Tr.v.lo<=0)throw std::domain_error("azimuth enclosure crosses rotated branch");
+    I phi=interval_elementary::atan(Or.v/Tr.v)+angle_point(s,c);
+    return D(phi,sub(T.v*O.d,O.v*T.d)/(square(T.v)+square(O.v)));
+}
+struct Box {D x1,x2,x3,r,ct,s2,blend,azimuth_T,azimuth_O;};
+inline Box coordinate_box(const Context&ctx,const std::array<radial_interval::P,3>&p,
+                          double lo,double hi,const simularity::Vec3&mid){
+    auto raw=radial_coordinates(ctx,p,lo,hi);
+    auto [X,Y,Z,r]=raw;const D a2=sq(D(ctx.c.a));
     D x1=log(r),ct=Z/r,s2=(sq(X)+sq(Y))/(sq(r)+a2);
     D blend=D(ctx.e_start)/sqrt(r);
     if(blend.v.lo<0||blend.v.hi>1)throw std::domain_error("FMKS blend outside proved domain");
@@ -112,7 +130,7 @@ inline Box coordinate_box(const Context& ctx,const std::array<radial_interval::P
     I actual=sub(halfpi(),interval_elementary::atan(ct.v/interval_elementary::sqrt(s2.v)));
     // Prove the inverse exists in the monotone interval [0,1].
     // Near either axis the represented chart endpoints may differ from true pi.
-    auto th0=ctx.theta(D(0)),th1end=ctx.theta(D(1));
+    const auto& th0=ctx.theta_at_zero;const auto& th1end=ctx.theta_at_one;
     I domain0=th0.G.v+blend.v*sub(th0.J.v,th0.G.v);
     I domain1=th1end.G.v+blend.v*sub(th1end.J.v,th1end.G.v);
     if(actual.lo<domain0.hi||actual.hi>domain1.lo)
@@ -126,12 +144,8 @@ inline Box coordinate_box(const Context& ctx,const std::array<radial_interval::P
     I th2=sub(I(1),blend.v)*parts.Gp.v+blend.v*parts.Jp.v;
     if(th2.lo<=0)throw std::domain_error("colatitude derivative enclosure");
     D x2(xv,sub(-ct.d/interval_elementary::sqrt(s2.v),th1*x1.d)/th2);
-    D T=r*X+a*Y,O=r*Y-a*X;
-    double c=std::cos(pm),s=std::sin(pm); // arbitrary represented anchor, not a trig enclosure
-    D Tr=T*c+O*s,Or=O*c-T*s;
-    if(Tr.v.lo<=0)throw std::domain_error("azimuth enclosure crosses rotated branch");
-    I phi=interval_elementary::atan(Or.v/Tr.v)+angle_point(s,c);
-    D x3(phi,sub(T.v*O.d,O.v*T.d)/(square(T.v)+square(O.v)));
+    auto [T,O]=azimuth_components(ctx,raw);
+    D x3=azimuth_coordinate(T,O,pm);
     return {x1,x2,x3,r,ct,s2,blend,T,O};
 }
 // Local angle is continuous within the rotated chart, but the exact
