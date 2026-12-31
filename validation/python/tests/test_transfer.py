@@ -565,6 +565,34 @@ def test_cutoff_safeguards_slowly_contracting_opacity(backend):
     assert 10. - ray.r_min == pytest.approx(expected_distance, rel=5e-4)
 
 
+
+class _DistantSmoothCutoffMedium(_ConstantMedium):
+    def coefficients(self, fluid, k_cov, nu_hz):
+        alpha = (30.0 / 1.98) / (0.001 + 10.0 - fluid.x)
+        return TransferCoefficients(alpha, alpha)
+
+
+@pytest.mark.parametrize("backend", ["python", "cpp"])
+def test_cutoff_refinement_preserves_sub_ulp_global_affine_steps(backend):
+    """Smooth absorber after 90 M vacuum: original absolute cursor stalls."""
+    from grite_reference.ks.camera import CartesianObserver
+    from grite_reference.bl.observer.observer import Event
+    from grite_reference.transfer.backend import native_available
+
+    if backend == "cpp" and not native_available():
+        pytest.skip("native backend not built")
+    obs = CartesianObserver.from_bl(Event(0., 0., 100., pi/2), "static")
+    ray = integrate_ray(Geometry(0.), launch_state(obs, obs.pointing()), obs.u,
+                        _DistantSmoothCutoffMedium(0., 0.), r_g_cm=1., nu_obs_hz=1.,
+                        r_obs=100., r_stop=0., r_emit=10., tau_cut=30., lam_max=110.,
+                        n_sub=1, observer=obs, backend=backend)
+    # Closed-form tau(s)=(30/1.98) log(1+s/.001), source j/alpha=1.
+    expected = .001 * np.expm1(1.98)
+    assert ray.stop == "tau_cut"
+    assert ray.optical_depth == pytest.approx(30., abs=1e-12)
+    assert ray.intensity_nu == pytest.approx(-np.expm1(-30.), abs=1e-12)
+    assert 10. - ray.r_min == pytest.approx(expected, rel=5e-4)
+
 def test_native_direct_state_transfer_preserves_camera_normalisation():
     from grite_reference.ks.backend import native_module
     from grite_reference.transfer.backend import native_available, native_camera, native_medium

@@ -422,7 +422,7 @@ def integrate_ray(
                     nu_unit_hz=nu_obs_hz,
                 )
                 def sample_at(t):
-                    mid = dense(t)
+                    mid = dense(lam_start + t)
                     if r_emit is not None and _radius(geometry, mid) > r_emit:
                         return 0.0, 0.0
                     j_inv, alpha_inv, _nu = _sample_invariants(
@@ -430,11 +430,14 @@ def integrate_ray(
                     )
                     return j_inv, alpha_inv
 
-                cursor = lam_start
+                # Preserve small physical increments relative to this interval,
+                # even when adding them to absolute affine time would round away.
+                interval_length = lam_end - lam_start
+                cursor = 0.0
                 refining = False
                 step_limit = math.inf
-                while cursor < lam_end and tau < tau_cut:
-                    full_step = (lam_end - cursor) * physical_per_geom
+                while cursor < interval_length and tau < tau_cut:
+                    full_step = (interval_length - cursor) * physical_per_geom
                     step = min(full_step, step_limit)
                     clipped_before = False
                     for _ in range(64):
@@ -443,11 +446,14 @@ def integrate_ray(
                         clipped = _clip_step_to_cutoff(tau, alpha_inv, step, tau_cut)
                         if clipped < step and step - clipped > 1e-12 * step:
                             refining = True
-                            if r_emit is not None and _radius(geometry, dense(cursor)) > r_emit:
+                            if r_emit is not None and _radius(geometry, dense(lam_start + cursor)) > r_emit:
                                 # Locate entry to the known emitter instead
                                 # of repeatedly taking microscopic vacuum steps.
-                                cursor = _boundary_time(geometry, dense, cursor, midpoint,
-                                                        r_emit, inward=True)
+                                entry = _boundary_time(geometry, dense, lam_start + cursor,
+                                                       lam_start + midpoint, r_emit, inward=True) - lam_start
+                                if entry <= cursor or entry > interval_length:
+                                    raise RuntimeError("optical-depth cutoff cannot be resolved")
+                                cursor = entry
                                 n_steps += 1
                                 break
                             # The first estimate also handles constant-opacity
@@ -475,9 +481,9 @@ def integrate_ray(
                         )
                         if clipped < step:
                             tau = tau_cut
-                        next_cursor = min(lam_end, cursor + clipped / physical_per_geom)
+                        next_cursor = min(interval_length, cursor + clipped / physical_per_geom)
                         if step == full_step and clipped >= step:
-                            next_cursor = lam_end
+                            next_cursor = interval_length
                         if tau_cut - tau <= 8 * math.ulp(tau_cut):
                             tau = tau_cut
                         if next_cursor <= cursor and tau < tau_cut:
@@ -490,7 +496,7 @@ def integrate_ray(
                     else:
                         raise RuntimeError("optical-depth cutoff did not converge")
                 if tau >= tau_cut:
-                    lam_end = cursor
+                    lam_end = lam_start + cursor
                     sb = dense(lam_end)
                 r_here = _radius(geometry, sb)
                 r_min = min(r_min, r_here)
