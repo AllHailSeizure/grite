@@ -13,6 +13,7 @@
 #include <functional>
 #include <sstream>
 #include <iomanip>
+#include <optional>
 namespace adaptive_ray_diag {
 using namespace simularity;
 // Validate the fixed static, inward-looking camera launch. This is a
@@ -78,6 +79,30 @@ struct Result {
     double max_sigma_window=0,max_grid_possible=0,coalesced_width=0,max_coalesced_width=0;
     std::size_t coalesced_clusters=0,window_bound_segments=0,native_vacuum_samples=0,native_transition_samples=0,native_point_checks=0,native_emission_point_checks=0,native_fit_samples=0;
     double window_source_upper=0,window_tau_upper=0,window_total_width=0;
+};
+// Dense segment coefficients are immutable after construction. Reuse their
+// exact binary64 interval expansion in window and point-route certificates;
+// never cache a bound, alter the grid/sigma budgets, or change the sampling.
+// Missing/skipped segments fail closed instead of yielding empty polynomials.
+using DensePolynomials=std::array<radial_interval::P,7>;
+class DensePolynomialCache {
+    std::vector<std::optional<DensePolynomials>> by_segment_;
+public:
+    explicit DensePolynomialCache(std::size_t segments):by_segment_(segments){}
+    void store(std::size_t i,DensePolynomials&& p){
+        radial_interval::require_ieee();
+        auto& entry=by_segment_.at(i);
+        if(entry||std::any_of(p.begin(),p.end(),[](const auto& q){return q.empty();}))
+            throw std::runtime_error("invalid dense polynomial cache insertion");
+        entry.emplace(std::move(p));
+    }
+    const DensePolynomials& get(std::size_t i)const{
+        // Retain the original reconstruction's floating-environment guard.
+        radial_interval::require_ieee();
+        const auto& entry=by_segment_.at(i);
+        if(!entry)throw std::runtime_error("missing dense polynomial segment");
+        return *entry;
+    }
 };
 // The grid inventory has a separate per-segment budget and mutable cache.
 // The sigma phase uses only its immutable represented curve and its own
@@ -153,6 +178,7 @@ inline Result run(const GrmhdMedium& medium, const std::array<double,8>& y0,
         throw std::runtime_error("geodesic terminal failure: "+sol.failure+" "+sol.event);
     Result result;result.stop=sol.event;result.terminal=sol.t;
     sigma_interval::Context ctx(medium.plasma);
+    DensePolynomialCache polynomials(sol.interpolants.size());
     std::vector<double> edges{0.,sol.t};
     std::vector<std::pair<double,double>> windows;
     struct RouteRegion {double lo,hi;bool vacuum,all_fit;};
@@ -174,7 +200,7 @@ inline Result run(const GrmhdMedium& medium, const std::array<double,8>& y0,
             window(std::max(seg.t_old,box.lo),std::min(end,box.hi));
         };
         std::array<double,3> pos;std::array<std::array<double,7>,3> f;
-        std::array<radial_interval::P,7> p;
+        DensePolynomials p;
         for(int j=0;j<7;++j){
             std::array<double,7> row;
             for(int k=0;k<7;++k)row[k]=seg.F[k*8+j+1];
@@ -239,6 +265,7 @@ inline Result run(const GrmhdMedium& medium, const std::array<double,8>& y0,
         for(double c:cuts)if(std::find(gridcuts.begin(),gridcuts.end(),c)==gridcuts.end())add(seg.t_old+c*dt);
         for(double t:emit.roots)add(t);
         add(end);
+        polynomials.store(i,std::move(p));
     }
     std::sort(edges.begin(),edges.end());edges.erase(std::unique(edges.begin(),edges.end()),edges.end());
     // Preserve clustered transition endpoints in a small encompassing
@@ -287,12 +314,10 @@ inline Result run(const GrmhdMedium& medium, const std::array<double,8>& y0,
             const double lo=std::max(0.,((I(left)+(-I(seg.t_old)))/I(dt)).lo);
             const double hi=std::min(1.,((I(right)+(-I(seg.t_old)))/I(dt)).hi);
             std::array<double,3> yy;std::array<std::array<double,7>,3> ff;
-            std::array<radial_interval::P,7> pp;
-            for(int j=0;j<7;++j){
-                std::array<double,7> f;
-                for(int k=0;k<7;++k)f[k]=seg.F[k*8+j+1];
-                pp[j]=radial_interval::dense_component(seg.y_old[j+1],f);
-                if(j<3){yy[j]=seg.y_old[j+1];ff[j]=f;}
+            const auto& pp=polynomials.get(i);
+            for(int j=0;j<3;++j){
+                yy[j]=seg.y_old[j+1];
+                for(int k=0;k<7;++k)ff[j][k]=seg.F[k*8+j+1];
             }
             grid_transitions::Curve curve(ctx,yy,ff);
             auto q=route_certificate::bound(ctx,pp,lo,hi,curve.mid(lo+.5*(hi-lo)),nu,true,rg);
@@ -319,13 +344,7 @@ inline Result run(const GrmhdMedium& medium, const std::array<double,8>& y0,
             const double dt=seg.t-seg.t_old;
             const auto norm=(I(t)+(-I(seg.t_old)))/I(dt);
             const double lo=std::max(0.,norm.lo),hi=std::min(1.,norm.hi);
-            std::array<radial_interval::P,7> pp;
-            for(int j=0;j<7;++j){
-                std::array<double,7> f;
-                for(int k=0;k<7;++k)f[k]=seg.F[k*8+j+1];
-                pp[j]=radial_interval::dense_component(seg.y_old[j+1],f);
-            }
-            return route_certificate::bound(ctx,pp,lo,hi,{y[1],y[2],y[3]},nu,true);
+            return route_certificate::bound(ctx,polynomials.get(i),lo,hi,{y[1],y[2],y[3]},nu,true);
         };
 
         if(fluid.n_e<=0){

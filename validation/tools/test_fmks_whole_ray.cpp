@@ -1,6 +1,8 @@
 #include "native_adaptive_ray.hpp"
 
 #include <cmath>
+#include <bit>
+#include <cfenv>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -41,7 +43,47 @@ std::array<double,8> launch_at(double camera_radius,bool outward_future=true){
             pr*direction[0],pr*direction[1],pr*direction[2]};
 }
 std::array<double,8> launch(bool outward_future=true){return launch_at(camera,outward_future);}
+void check_dense_polynomial_cache(){
+    DensePolynomialCache cache(3);
+    auto construct=[](std::size_t seed){
+        DensePolynomials p;
+        for(std::size_t j=0;j<p.size();++j){
+            std::array<double,7> f{};
+            for(std::size_t k=0;k<f.size();++k)
+                f[k]=std::ldexp(double((seed+1)*(j+1)*(k+1)), -int(k+4))*(k%2?-1.:1.);
+            p[j]=radial_interval::dense_component(-double(seed+j),f);
+        }
+        return p;
+    };
+    cache.store(0,construct(0));
+    cache.store(2,construct(2));
+    rejects([&]{(void)cache.get(1);},"missing dense polynomial segment");
+    rejects([&]{cache.store(0,construct(0));},"invalid dense polynomial cache insertion");
+    rejects([&]{cache.store(1,DensePolynomials{});},"invalid dense polynomial cache insertion");
+    auto compare=[&](std::size_t i){
+        const auto fresh=construct(i);
+        const auto& cached=cache.get(i);
+        require(&cached==&cache.get(i),"dense segment lookup reconstructs storage");
+        for(std::size_t j=0;j<fresh.size();++j){
+            require(cached[j].size()==fresh[j].size(),"dense polynomial degree changed");
+            for(std::size_t k=0;k<fresh[j].size();++k){
+                require(std::bit_cast<std::uint64_t>(cached[j][k].lo)==std::bit_cast<std::uint64_t>(fresh[j][k].lo)
+                    &&std::bit_cast<std::uint64_t>(cached[j][k].hi)==std::bit_cast<std::uint64_t>(fresh[j][k].hi),
+                    "cached dense coefficient endpoint changed");
+            }
+        }
+    };
+    compare(2);compare(0);compare(2); // nonmonotone access across segments
+    const int saved=std::fegetround();
+    require(std::fesetround(FE_UPWARD)==0,"cannot set floating rounding control");
+    bool guarded=false;
+    try{(void)cache.get(0);}catch(const std::domain_error&){guarded=true;}
+    require(std::fesetround(saved)==0,"cannot restore floating rounding control");
+    require(guarded,"cached polynomial lookup skipped IEEE guard");
+    compare(0);
+}
 int main(){
+    check_dense_polynomial_cache();
     auto m=make_medium(false),v=make_medium(true);
     const auto state=launch();
     const auto check=validate_static_launch(m.plasma.geometry,state,camera);
