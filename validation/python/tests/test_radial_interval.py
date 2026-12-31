@@ -95,3 +95,9 @@ def test_native_fixture_matches_exact_oracle():
         assert scan==row["native_sample_12_sign_crossings"]
         counts.append(scan)
     assert counts==[2,0]
+
+def test_exact_dyadic_sign_fixture_matches_rational_oracle():
+    from generate_dyadic_sign_cases import generate
+    path=Path(__file__).resolve().parent.parent/"fixtures"
+    assert generate(path/"radial-emitter-endpoints.json")==(
+        path/"radial-dyadic-signs.txt").read_text(encoding="utf-8")

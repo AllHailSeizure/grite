@@ -1,4 +1,5 @@
 #include "simularity/transfer.hpp"
+#include "radial_emitter.hpp"
 
 #include "simularity/batch.hpp"
 #include "simularity/constants.hpp"
@@ -123,10 +124,12 @@ bool has_escaped(
     if (radius < r_escape) {
         return false;
     }
-    if (seen_inside) {
+    // An emitter surface can coincide with the camera sphere. Splitting a
+    // tiny initial entering panel must not classify an inward ray as escaped.
+    if (seen_inside || radius <= start_radius + 1e-6) {
         return future_outward(geometry, state);
     }
-    return radius > start_radius + 1e-6 || radius >= r_escape;
+    return true;
 }
 
 HamiltonianState dense_state(const DenseSegment& segment, double t) {
@@ -285,6 +288,9 @@ RayTransferResult integrate_ray(
     if (options.r_g_cm <= 0.0 || options.nu_obs_hz <= 0.0) {
         throw std::invalid_argument("gravitational radius and observed frequency must be positive");
     }
+    if (options.r_emit && (!std::isfinite(*options.r_emit) || *options.r_emit <= 0.0)) {
+        throw std::invalid_argument("emitting radius must be positive and finite");
+    }
     if (options.n_sub < 1) {
         throw std::invalid_argument("substep count must be positive");
     }
@@ -358,11 +364,29 @@ RayTransferResult integrate_ray(
                 continue;
             }
             const DenseSegment& dense = solution.interpolants.at(index);
-            for (int sub = 0; sub < options.n_sub; ++sub) {
-                const double a = static_cast<double>(sub) / static_cast<double>(options.n_sub);
-                const double b = static_cast<double>(sub + 1) / static_cast<double>(options.n_sub);
-                const double lam_start = t0 + a * (t1 - t0);
-                double lam_end = t0 + b * (t1 - t0);
+            std::optional<radial_emitter::Plan> emitter;
+            if(options.r_emit) emitter=radial_emitter::cuts(dense,geometry.a,*options.r_emit,t1);
+            int next_uniform=1;
+            std::size_t next_root=0;
+            double panel_start=t0;
+            while(panel_start<t1) {
+                const auto uniform_time=[&](){
+                    return next_uniform==options.n_sub?t1:
+                        t0+(static_cast<double>(next_uniform)/options.n_sub)*(t1-t0);
+                };
+                while(next_uniform<options.n_sub && uniform_time()<=panel_start) ++next_uniform;
+                const double uniform_end=uniform_time();
+                double panel_end=uniform_end;
+                if(emitter){
+                    while(next_root<emitter->roots.size()&&emitter->roots[next_root]<=panel_start)++next_root;
+                    if(next_root<emitter->roots.size()&&emitter->roots[next_root]<panel_end)
+                        panel_end=emitter->roots[next_root];
+                }
+                if(!(panel_end>panel_start))throw std::runtime_error("emitting panel cannot advance");
+                const double lam_start=panel_start;
+                double lam_end=panel_end;
+                panel_start=panel_end;
+                if(panel_end==uniform_end&&next_uniform<options.n_sub)++next_uniform;
                 HamiltonianState sb = dense_state(dense, lam_end);
                 double r_end = radius_of(geometry, sb);
                 const bool captured = (!geometry.flat()) && r_end <= options.r_stop;
@@ -385,11 +409,10 @@ RayTransferResult integrate_ray(
                 // Relative midpoint vs composite-midpoint opacity estimate,
                 // used only after this subinterval predicts a cutoff.
                 constexpr double cutoff_quadrature_rtol = 1e-4;
+                const bool emitting=!emitter || emitter->inside(lam_start+.5*(lam_end-lam_start));
                 const auto sample_at = [&](double t) {
+                    if (!emitting) return InvariantSample{};
                     const HamiltonianState mid = dense_state(dense, lam_start + t);
-                    if (options.r_emit.has_value() && radius_of(geometry, mid) > *options.r_emit) {
-                        return InvariantSample{};
-                    }
                     return sample_invariants(medium, mid, options.nu_obs_hz);
                 };
                 // Accumulate physical path length in a local affine coordinate.
@@ -411,19 +434,6 @@ RayTransferResult integrate_ray(
                         const double clipped = clip_step_to_cutoff(tau, sample.alpha_inv, step, options.tau_cut);
                         if (clipped < step && step - clipped > 1e-12 * step) {
                             refining = true;
-                            if (options.r_emit.has_value()
-                                && radius_of(geometry, dense_state(dense, lam_start + cursor)) > *options.r_emit) {
-                                const double entry = boundary_time(
-                                    geometry, dense, lam_start + cursor, lam_start + midpoint,
-                                    *options.r_emit, true) - lam_start;
-                                if (entry <= cursor || entry > interval_length) {
-                                    throw std::runtime_error("optical-depth cutoff cannot be resolved");
-                                }
-                                cursor = entry;
-                                ++n_steps;
-                                accepted = true;
-                                break;
-                            }
                             step = clipped_before ? std::min(clipped, 0.5 * step) : clipped;
                             clipped_before = true;
                             continue;

@@ -63,6 +63,14 @@ private:
     double alpha_nu_;
 };
 
+class LinearSource : public ConstantMedium {
+public:
+    LinearSource():ConstantMedium(0.0,0.0){}
+    simularity::TransferCoefficients coefficients(
+        const simularity::FluidState& f,const simularity::Vec4&,double
+    )const override{return {2.0+0.1*f.x,0.0};}
+};
+
 }  // namespace
 
 int main() {
@@ -115,6 +123,61 @@ int main() {
         const RayTransferResult ray = integrate_ray(geometry, state0, observer.u, medium, options);
         check(ray.stop == "escape", "flat uniform absorber escapes at the camera sphere");
         check_rel(ray.optical_depth, 0.2, 1e-3, "flat diameter optical depth");
+    }
+
+    {
+        // Exact spherical emitting cutoff, not merely native/reference agreement.
+        const Geometry flat(0.0,0.0,0.0);
+        const ConstantMedium thick(1e6,1e6);
+        const Vec4 u{1.0,0.0,0.0,0.0};
+        for (double observer_x : {100.0,1000.0,1234.567}) {
+            for (int sub : {1,2,4,8,16,32}) {
+                TransferOptions opt;
+                opt.r_obs=observer_x;opt.r_escape=observer_x;opt.r_stop=0.0;
+                opt.r_emit=10.0;opt.r_g_cm=1.0;opt.nu_obs_hz=1.0;
+                opt.tau_cut=30.0;opt.lam_max=observer_x+10.0;opt.n_sub=sub;
+                auto ray=integrate_ray(flat,{0.,observer_x,0.,0.,-1.,1.,0.,0.},u,thick,opt);
+                check(ray.stop=="tau_cut","known emitter reaches optical-depth cutoff");
+                check_near(ray.r_min,9.99997,2e-9,"known emitter cutoff location");
+                check_near(ray.optical_depth,30.,0.,"known emitter cutoff optical depth");
+                check_rel(ray.intensity_nu,-std::expm1(-30.),1e-11,"emitter cutoff source function");
+            }
+        }
+        // Both ends and the coarse midpoint can lie outside a narrow chord.
+        // Independent analytic chord length, linear source integrates exactly.
+        const double impact=9.99999995;
+        const double half=std::sqrt((10.0-impact)*(10.0+impact));
+        const double start=2.0;
+        const LinearSource linear;
+        const ConstantMedium absorber(1.0,0.1);
+        for(int sub:{1,2,4,8,16}){
+            TransferOptions opt;opt.r_obs=std::hypot(start,impact);
+            opt.r_escape=opt.r_obs;opt.r_emit=10.;opt.r_g_cm=1.;opt.nu_obs_hz=1.;
+            opt.tau_cut=100.;opt.lam_max=10.;opt.n_sub=sub;
+            const HamiltonianState ray0{0.,start,impact,0.,-1.,1.,0.,0.};
+            auto thin=integrate_ray(flat,ray0,u,linear,opt);
+            auto abs=integrate_ray(flat,ray0,u,absorber,opt);
+            check_rel(thin.intensity_nu,4*half,2e-7,"grazing double crossing linear source");
+            check_rel(abs.optical_depth,.2*half,2e-7,"grazing double crossing absorber chord");
+            check_rel(abs.intensity_nu,10*-std::expm1(-.2*half),2e-7,"grazing analytic source");
+        }
+        // A tiny entering segment on the camera/escape surface must not
+        // terminate as an outward escape. Use the next representable radius.
+        {
+            const double x=std::nextafter(1000.,std::numeric_limits<double>::infinity());
+            TransferOptions opt;opt.r_obs=1000.;opt.r_escape=1000.;opt.r_emit=1000.;
+            opt.r_g_cm=1.;opt.nu_obs_hz=1.;opt.tau_cut=100.;opt.lam_max=1.;
+            auto inside=integrate_ray(flat,{0.,x,0.,0.,-1.,1.,0.,0.},u,absorber,opt);
+            check(inside.stop=="affine_limit","inward camera surface not false escape");
+            check_rel(inside.optical_depth,.1,1e-10,"inward camera ray retained emitting interval");
+        }
+        for(int sub:{1,2,8}){
+            TransferOptions opt;opt.r_obs=100.;opt.r_escape=100.;opt.r_emit=10.;
+            opt.r_g_cm=1.;opt.nu_obs_hz=1.;opt.tau_cut=100.;opt.lam_max=20.;opt.n_sub=sub;
+            auto outgoing=integrate_ray(flat,{0.,5.,0.,0.,-1.,-1.,0.,0.},u,absorber,opt);
+            check_rel(outgoing.optical_depth,.5,1e-10,"outgoing boundary clips emitting column");
+            check_rel(outgoing.intensity_nu,10*-std::expm1(-.5),1e-10,"outgoing boundary source");
+        }
     }
 
     {
