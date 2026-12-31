@@ -113,6 +113,12 @@ if(GRITE_BUILD_TESTS)
     target_link_libraries(grite_fmks_axis_cache_tests PRIVATE simularity_core)
     add_test(NAME grite_fmks_axis_cache_tests COMMAND grite_fmks_axis_cache_tests)
 
+    # Research-only whole-ray diagnostic, compiled separately as a test.
+    add_executable(grite_fmks_whole_ray_tests validation/tools/test_fmks_whole_ray.cpp)
+    target_include_directories(grite_fmks_whole_ray_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(grite_fmks_whole_ray_tests PRIVATE simularity_core)
+    add_test(NAME grite_fmks_whole_ray_tests COMMAND grite_fmks_whole_ray_tests)
+
     add_executable(simularity_trace_tests tests/test_trace.cpp)
     target_link_libraries(simularity_trace_tests PRIVATE simularity_core)
     add_test(NAME simularity_trace_tests COMMAND simularity_trace_tests)

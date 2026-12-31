@@ -122,7 +122,7 @@ jobs:
       - name: Compare native geometry, disc, transfer and plasma with independent references
         working-directory: validation/python
         run: |
-          python -c "import h5py; import grite_reference.ks._native as native; from grite_reference.transfer.backend import native_available, native_grmhd_available; assert native_available() and native_grmhd_available(); assert hasattr(native, '_diagnostic_sigma_bounds') and hasattr(native, '_diagnostic_grid_transitions'); print(native.__file__)"
+          python -c "import h5py; import grite_reference.ks._native as native; from grite_reference.transfer.backend import native_available, native_grmhd_available; assert native_available() and native_grmhd_available(); assert hasattr(native, '_diagnostic_sigma_bounds') and hasattr(native, '_diagnostic_grid_transitions') and hasattr(native, '_diagnostic_adaptive_ray') and hasattr(native, '_diagnostic_static_launch'); print(native.__file__)"
           python -m pytest tests
 
   tests:
