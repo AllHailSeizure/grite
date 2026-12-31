@@ -93,6 +93,12 @@ if(GRITE_BUILD_TESTS)
     add_test(NAME grite_radial_exact_dyadic_tests COMMAND grite_radial_exact_dyadic_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/radial-dyadic-signs.txt")
 
+    # Internal scalar-map quadrature controls, not yet wired into tracing.
+    add_executable(grite_scalar_transfer_map_tests validation/tools/test_scalar_transfer_map.cpp)
+    target_link_libraries(grite_scalar_transfer_map_tests PRIVATE simularity_core)
+    add_test(NAME grite_scalar_transfer_map_tests COMMAND grite_scalar_transfer_map_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/scalar-native-cases.txt")
+
     add_executable(simularity_trace_tests tests/test_trace.cpp)
     target_link_libraries(simularity_trace_tests PRIVATE simularity_core)
     add_test(NAME simularity_trace_tests COMMAND simularity_trace_tests)
