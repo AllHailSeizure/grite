@@ -6,7 +6,7 @@
 #include <tuple>
 namespace grid_transitions {
 using namespace sigma_interval;
-struct Event {int axis,kind,index;}; // kind 0 center, 1 start, 2 stop
+struct Event {int axis,kind,index;}; // kind 0 center, 1 start, 2 stop, 3 principal azimuth branch
 struct Hit{Event e;double lo,hi;bool proved_unique;};
 struct Result{std::vector<Hit> hits;std::vector<std::pair<double,double>> unresolved;std::size_t evaluations=0;};
 struct Curve{
@@ -34,13 +34,22 @@ struct Curve{
     }
     D coord(const Box&b,int axis)const{return axis==0?b.x1:axis==1?b.x2:b.x3;}
     D value(double a,double b,Event e){
-        D x=coord(box(a,b),e.axis);
+        const Box& b0=box(a,b);
+        if(e.kind==3){
+            if(b0.azimuth_T.v.hi>=0)
+                throw std::domain_error("principal branch relevance unresolved");
+            return b0.azimuth_O;
+        }
+        D x=coord(b0,e.axis);
         if(e.kind==1)return x-ctx.grid.startx[e.axis];
         if(e.kind==2)return x-ctx.grid.stopx()[e.axis];
+        if(e.axis==2){
+            auto principal=principal_angles(x);
+            if(principal.size()!=1)
+                throw std::domain_error("azimuth center across branch");
+            x=principal.front();
+        }
         D f0=(x-(ctx.grid.startx[e.axis]+.5*ctx.grid.dx[e.axis]))/ctx.grid.dx[e.axis];
-        // coordinate_box rejects any principal azimuth branch crossing;
-        // retain its original signed integer center here. Modulo n3 is
-        // applied only to labels after the root search.
         return f0-e.index;
     }
     std::vector<Event> candidates(const Box&b){
@@ -53,11 +62,27 @@ struct Curve{
                 if(q.v.lo<=ctx.grid.stopx()[axis]&&q.v.hi>=ctx.grid.stopx()[axis])ev.push_back({axis,2,0});
             }
             if(ns[axis]==1)continue;
-            I f0=(q-(ctx.grid.startx[axis]+.5*ctx.grid.dx[axis])).v/I(ctx.grid.dx[axis]);
+            // Principal branch itself is O=0 with T<0. O is a continuous
+            // mathematical function even though principal phi jumps. Split
+            // broad ambiguous boxes before trying to assert branch relevance.
+            std::vector<D> alternatives{q};
+            if(axis==2){
+                alternatives=principal_angles(q);
+                if(principal_branch_possible(b)){
+                    if(b.azimuth_T.v.hi>=0)
+                        throw std::domain_error("principal branch relevance unresolved");
+                    ev.push_back({2,3,0});
+                }
+            }
+            for(D angle:alternatives){
+            I f0=(angle-(ctx.grid.startx[axis]+.5*ctx.grid.dx[axis])).v/I(ctx.grid.dx[axis]);
             if(f0.lo < -1e8||f0.hi>1e8||f0.hi-f0.lo>512)throw std::domain_error("too many potential stencil thresholds");
             int lo=int(std::ceil(f0.lo)),hi=int(std::floor(f0.hi));
             if(axis<2){lo=std::max(0,lo);hi=std::min(ns[axis]-1,hi);}
+            if(axis==2&&alternatives.size()!=1&&lo<=hi)
+                throw std::domain_error("azimuth center across possible branch");
             for(int k=lo;k<=hi;++k)ev.push_back({axis,0,k});
+            }
         }
         return ev;
     }

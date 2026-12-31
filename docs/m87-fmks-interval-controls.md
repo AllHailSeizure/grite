@@ -1,5 +1,9 @@
 # Bounded native FMKS interval controls (M87 #51)
 
+This page records the original bounded #56 implementation. See the
+[principal branch follow-up](m87-fmks-principal-branch-controls.md) for the
+current branch-aware experimental helper and additional controls.
+
 This is an internal validation component layered on the strict binary64
 radial interval algebra (#53) and separate scalar-map control (#55).
 The elementary functions use outward rounded arithmetic plus explicit

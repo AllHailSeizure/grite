@@ -92,7 +92,7 @@ inline I angle_point(double y,double x){
     if(x>0)return q;
     return y>=0?q+pi():sub(q,pi());
 }
-struct Box {D x1,x2,x3,r,ct,s2,blend;};
+struct Box {D x1,x2,x3,r,ct,s2,blend,azimuth_T,azimuth_O;};
 inline Box coordinate_box(const Context& ctx,const std::array<radial_interval::P,3>& p,
                           double lo,double hi,const simularity::Vec3& mid){
     if (!(0<=lo && lo<=hi && hi<=1))
@@ -131,13 +131,27 @@ inline Box coordinate_box(const Context& ctx,const std::array<radial_interval::P
     D Tr=T*c+O*s,Or=O*c-T*s;
     if(Tr.v.lo<=0)throw std::domain_error("azimuth enclosure crosses rotated branch");
     I phi=interval_elementary::atan(Or.v/Tr.v)+angle_point(s,c);
-    // Reject principal-branch crossings: the exact atan2 period and the
-    // represented grid period are not identical, so modulo n3 alone
-    // cannot establish a continuous mathematical interpolation there.
-    if (phi.lo<=-pi().lo || phi.hi>=pi().lo)
-        throw std::domain_error("azimuth principal branch unresolved");
     D x3(phi,sub(T.v*O.d,O.v*T.d)/(square(T.v)+square(O.v)));
-    return {x1,x2,x3,r,ct,s2,blend};
+    return {x1,x2,x3,r,ct,s2,blend,T,O};
+}
+// Local angle is continuous within the rotated chart, but the exact
+// mathematical atan2 returns principal values. A conservative alternative
+// includes both sides when the branch itself is possible. The period here
+// is a true-pi enclosure, not the grid's represented binary64 period.
+inline std::vector<D> principal_angles(D local){
+    std::vector<D> result;
+    const I P=I(2)*pi();
+    for(int shift=-1;shift<=1;++shift){
+        I shifted=local.v+I(shift)*P;
+        const double lo=std::max(shifted.lo,-pi().hi);
+        const double hi=std::min(shifted.hi,pi().hi);
+        if(lo<=hi)result.emplace_back(I(lo,hi),local.d);
+    }
+    if(result.empty())throw std::domain_error("no principal azimuth alternative");
+    return result;
+}
+inline bool principal_branch_possible(const Box& b){
+    return b.azimuth_T.v.lo<0 && b.azimuth_O.v.lo<=0 && b.azimuth_O.v.hi>=0;
 }
 struct Group{int index;D weight;};
 inline std::vector<Group> groups(D q,double start,double dx){
@@ -153,6 +167,27 @@ inline std::vector<Group> groups(D q,double start,double dx){
         if(l<=h)v.push_back({k,D(I(l,h),f.d)});
     }
     return v;
+}
+// Native grid uses represented P=dx*n3, exactly representable by Context's
+// power-of-two condition. Principal-angle alternatives are wrapped with P,
+// independently of the true 2*pi used above. For a box spanning zero retain
+// both wrapped sides; mathematical periodic interpolation is continuous there.
+inline std::vector<Group> azimuth_groups(D local,const simularity::GrmhdGrid& grid){
+    const double period=grid.dx[2]*grid.n3;
+    std::vector<Group> result;
+    auto add=[&](I v,I derivative){
+        I bounded(std::max(0.,v.lo),std::min(period,v.hi));
+        auto q=groups(D(bounded,derivative),0.,grid.dx[2]);
+        result.insert(result.end(),q.begin(),q.end());
+    };
+    for(D principal:principal_angles(local)){
+        if(principal.v.lo<=0)
+            add(I(principal.v.lo,std::min(0.,principal.v.hi))+I(period),principal.d);
+        if(principal.v.hi>=0)
+            add(I(std::max(0.,principal.v.lo),principal.v.hi),principal.d);
+    }
+    if(result.empty())throw std::domain_error("no wrapped azimuth groups");
+    return result;
 }
 inline std::array<double,8> corner(const simularity::GrmhdGrid&g,int i,int j,int k){
     i=std::clamp(i,0,g.n1-1);int s=1;
@@ -199,7 +234,7 @@ inline D event(const Context&ctx,const std::array<D,8>&p,Box b){
     };
     return norm(B)+sq(dot(U,B))-ctx.sigma_cut*p[0]*A*(1+norm(U));
 }
-struct Result{bool outside=false;D bound;bool clipped=false;};
+struct Result{bool outside=false;D bound;bool clipped=false;bool derivative_valid=true;bool branch_possible=false;};
 inline Result bound(const Context&ctx,const std::array<radial_interval::P,3>& p,
                     double lo,double hi,const simularity::Vec3& mid,bool clip_domain=false){
     auto b=coordinate_box(ctx,p,lo,hi,mid);
@@ -212,13 +247,14 @@ inline Result bound(const Context&ctx,const std::array<radial_interval::P,3>& p,
     }
     auto X=groups(b.x1,ctx.grid.startx[0],ctx.grid.dx[0]);
     auto Y=groups(b.x2,ctx.grid.startx[1],ctx.grid.dx[1]);
-    auto Z=groups(b.x3,ctx.grid.startx[2],ctx.grid.dx[2]);
+    auto Z=azimuth_groups(b.x3,ctx.grid);
     bool first=true;D v;
     for(auto x:X)for(auto y:Y)for(auto z:Z){
         D q=event(ctx,primitive_box(ctx.grid,x,y,z),b);
         v=first?q:hull(v,q);first=false;
     }
     if(first)throw std::domain_error("empty stencil");
-    return {false,v,clipped};
+    const bool branch=principal_branch_possible(b) || principal_angles(b.x3).size()!=1;
+    return {false,v,clipped,!clipped&&!branch,branch};
 }
 }

@@ -1,4 +1,6 @@
 #include "native_grid_transitions.hpp"
+#include "native_route_certificate.hpp"
+#include "simularity/thermal_table.hpp"
 
 #include <cmath>
 #include <fstream>
@@ -49,7 +51,7 @@ GrmhdPlasma plasma(bool varying=false,int n2=4,double angular_start=0) {
                       std::move(grid),Geometry(1.,0.,0.),6.5e9,3e25,10.,1.,1.,4./3.,std::nullopt,5./3.);
 }
 int main(int argc,char** argv) {
-    require(argc==2,"missing elementary reference fixture");
+    require(argc==3,"missing reference fixtures");
     radial_interval::require_ieee();
     std::ifstream file(argv[1]);require(bool(file),"missing elementary reference file");
     int count=0;char op;double a,b,low,high;
@@ -141,20 +143,83 @@ int main(int argc,char** argv) {
     auto primitive=primitive_box(varying.grid,{0,D(I(.2),I(.1))},{1,D(I(.4),I(.2))},{2,D(I(.6),I(.3))});
     encloses(primitive[0].v,10+.2+2*1.4+3*2.6,10+.2+2*1.4+3*2.6);
     encloses(primitive[0].d,.1+2*.2+3*.3,.1+2*.2+3*.3);
-    // Conservative unresolved result at principal branch; cannot prune the
-    // crossing by treating the true 2*pi and represented period as equal.
-    std::array<std::array<double,7>,3> branch_f{};branch_f[1][0]=.2;
-    Curve branch(ctx,{-3.,-.1,0},branch_f);
-    rejects([&]{coordinate_box(ctx,branch.p,.49,.51,branch.mid(.5));},"azimuth");
-    auto seam=locate(branch,1.,1e-7);
-    bool covered=false;for(auto u:seam.unresolved)covered|=u.first<=.5&&u.second>=.5;
-    require(covered,"principal branch not marked unresolved");
+    // Independent true-pi vs represented-period discrimination. At the
+    // exact principal branch the two mathematical wrapped angles differ
+    // by 2*true_pi - representedP; the adjacent weights straddle 0.5.
+    // Frozen 90-digit mpmath references for n3=8.
+    D exact_branch(pi(),I(1));
+    auto alternatives=principal_angles(exact_branch);
+    require(alternatives.size()==2,"principal alternatives collapsed");
+    auto wrapped=azimuth_groups(exact_branch,varying.grid);
+    require(wrapped.size()==2,"represented-period alternatives collapsed");
+    for(const auto& w:wrapped)require(w.index==3,"wrong branch stencil");
+    // Shifted negative principal branch appears first.
+    encloses(wrapped[0].weight.v,.49999999999999983,.4999999999999999);
+    encloses(wrapped[1].weight.v,.5000000000000001,.5000000000000002);
+    // Both principal-crossing directions are explicit grid events and
+    // produce value hulls, never a whole-interval derivative proof.
+    for(double direction:{-1.,1.}) {
+        std::array<std::array<double,7>,3> branch_f{};branch_f[1][0]=direction*.2;
+        Curve branch(varying,{-3.,-direction*.1,0},branch_f);
+        auto seam=locate(branch,1.,1e-7);
+        require(seam.unresolved.empty()&&seam.hits.size()==1,"branch event inventory failed");
+        auto hit=seam.hits.front();
+        require(hit.e.axis==2&&hit.e.kind==3&&hit.proved_unique&&hit.lo<=.5&&hit.hi>=.5,
+                "branch event not uniquely enclosed");
+        auto q=bound(varying,branch.p,.49,.51,branch.mid(.5));
+        require(q.branch_possible&&!q.derivative_valid,"branch derivative incorrectly certified");
+        for(double t:{.49,.51}) {
+            const double y=-direction*.1+direction*.2*t,r=std::hypot(3.,y);
+            double phi=std::atan2(y,-3.);
+            if(phi<0)phi+=2*std::numbers::pi;
+            const double rho=10+(std::log(r)-.2)/.4+3+3*(phi-std::numbers::pi/8)/(std::numbers::pi/4);
+            const double exact=(1+2/r)*(r*r-rho);
+            encloses(q.bound.v,exact,exact);
+        }
+        const auto left=bound(varying,branch.p,.48,.49,branch.mid(.485));
+        const auto right=bound(varying,branch.p,.51,.52,branch.mid(.515));
+        require(left.derivative_valid&&right.derivative_valid,"smooth sides lack derivative");
+        std::array<radial_interval::P,7> phase{branch.p[0],branch.p[1],branch.p[2],
+            radial_interval::P{I(-1.)},radial_interval::P{I(0.)},
+            radial_interval::P{I(0.)},radial_interval::P{I(0.)}};
+        auto contribution=route_certificate::bound(varying,phase,.49,.51,branch.mid(.5),230e9,true,9e14);
+        require(contribution.certified&&!contribution.vacuum&&
+                contribution.source_upper>0&&contribution.tau_upper>0,
+                "branch-region mathematical contribution bound failed");
+        std::cout<<"synthetic branch direction "<<direction<<" source upper "
+                 <<contribution.source_upper<<" tau upper "<<contribution.tau_upper<<"\n";
+    }
     Curve exhausted(ctx,{1.8,0,0},f);exhausted.max_evaluations=0;
     auto limited=locate(exhausted,1.,1e-8);
     require(limited.hits.empty()&&limited.unresolved.size()==1&&limited.unresolved[0]==std::pair{0.,1.},
             "budget exhaustion not marked unresolved");
     auto singleton=plasma(false,1);rejects([&]{Context invalid(singleton);},"grid layout");
     auto shifted=plasma(false,4,.1);rejects([&]{Context invalid(shifted);},"grid layout");
+    std::ifstream coefficients(argv[2]);require(bool(coefficients),"missing coefficient fixture");
+    double theta,B,ne,ratio,pitch,om,rg,reference_source,reference_tau;
+    int coefficient_count=0,guard_admitted=0;
+    double max_source_ratio=0,max_tau_ratio=0;
+    while(coefficients>>theta>>B>>ne>>ratio>>pitch>>om>>rg>>reference_source>>reference_tau){
+        I nc=I(kEEsu)*I(B)/(I(2)*I(std::numbers::pi)*I(kMElectronG)*I(kCCmS));
+        auto ca=route_certificate::coefficient_upper(I(theta),I(ne),nc,nc*I(ratio),I(om),I(rg));
+        require(ca.source>=reference_source&&ca.tau>=reference_tau,"mathematical coefficient upper bound violated");
+        max_source_ratio=std::max(max_source_ratio,reference_source/ca.source);
+        max_tau_ratio=std::max(max_tau_ratio,reference_tau/ca.tau);
+        double guard_lower=0;
+        if(route_certificate::fit_guard(I(theta),I(ratio),guard_lower)){
+            require(thermal_fit_status(theta,ratio,pitch)=="approximate_fit","guard false-admitted sampled native route");
+            ++guard_admitted;
+        }
+        ++coefficient_count;
+    }
+    require(coefficients.eof()&&coefficient_count==240&&guard_admitted>100,"coefficient fixture incomplete");
+    double guard_lower=0;
+    require(!route_certificate::fit_guard(I(.1),I(15.),guard_lower),"table overlap incorrectly admitted");
+    require(!route_certificate::fit_guard(I(.001),I(1000.),guard_lower),"cold risk incorrectly admitted");
+    require(route_certificate::fit_guard(I(1.),I(100.),guard_lower),"warm fit incorrectly rejected");
+    std::cout<<coefficient_count<<" high-precision Leung/Planck controls, "
+             <<guard_admitted<<" sampled guard admissions, max source/tau upper ratios "
+             <<max_source_ratio<<"/"<<max_tau_ratio<<"\n";
     std::cout<<count<<" independent elementary enclosures; "<<radial_count
              <<" radial centers, 4 angular centers; sigma, domain, branch, singleton and budget controls passed\n";
 }
