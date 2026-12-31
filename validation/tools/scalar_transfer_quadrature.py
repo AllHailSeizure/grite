@@ -7,7 +7,8 @@ uses nested positive Gauss quadrature for the attenuation and source and an
 embedded 2/4-point difference indicator. It allocates a global, not per-panel,
 estimated error budget. Indicators are NOT certified error bounds: sampling can
 miss narrow features, and a caller must independently resolve material and
-stencil transitions and validate convergence. No use in native routing.
+stencil transitions and validate convergence. No use in native routing. A separate estimated panel optical-depth cap prevents
+embedded rules from both under-resolving a smooth attenuated source.
 """
 from dataclasses import dataclass
 from functools import lru_cache
@@ -31,17 +32,19 @@ class TransferMapResult:
 
 
 def integrate_maps(sample, breakpoints, *, max_panel, rtol, atol_source, atol_tau,
-                   max_depth=20, max_panels=50000):
+                   max_depth=20, max_panels=50000, max_panel_tau=1.0):
     """Integrate source/opacity on ordered supplied breakpoints.
 
     sample(t) returns nonnegative finite (j,k) per affine unit. Breakpoints must
     include every known jump/kink, including disjoint material boundaries.
     All intervals are evaluated, even if vacuum. A finite sampled zero is not
     a mathematical guarantee of vacuum. There is no optical-depth clipping;
-    users testing cutoff physics must independently handle the cutoff event.
+    users testing cutoff physics must independently handle the cutoff event. The
+    estimated panel optical depth must not exceed max_panel_tau before an
+    indicator is accepted. This does not bound unseen opacity spikes.
     """
     edges = np.asarray(breakpoints, float)
-    controls = (max_panel, rtol, atol_source, atol_tau)
+    controls = (max_panel, rtol, atol_source, atol_tau, max_panel_tau)
     if (edges.ndim != 1 or edges.size < 2 or not np.isfinite(edges).all()
             or not np.all(np.diff(edges) > 0)
             or not all(math.isfinite(x) and x > 0 for x in controls)
@@ -79,7 +82,7 @@ def integrate_maps(sample, breakpoints, *, max_panel, rtol, atol_source, atol_ta
 
     def evaluate(a, b, depth):
         lo, hi = panel(a,b,2), panel(a,b,4)
-        return a,b,depth,hi,np.abs(hi-lo)
+        return a,b,depth,hi,np.abs(hi-lo),max(lo[1],hi[1])>max_panel_tau
 
     # Ordered leaf intervals and a priority queue. Priority scaling is fixed
     # from the initial approximations; acceptance uses current total indicators.
@@ -98,52 +101,69 @@ def integrate_maps(sample, breakpoints, *, max_panel, rtol, atol_source, atol_ta
     initial = len(leaves)
 
     def totals():
-        source = tau = 0.
-        for a,b,d,v,e in sorted(leaves.values(),key=lambda v:v[0]):
-            source += math.exp(-tau)*v[0]
-            tau += v[1]
-        j_sum = math.fsum(v[3][0] for v in leaves.values())
-        e_j = math.fsum(v[4][0] for v in leaves.values())
-        e_tau = math.fsum(v[4][1] for v in leaves.values())
-        # For exact nonnegative maps exp(-tau) has Lipschitz constant <=1.
-        # The following composition *indicator* is driven by embedded pair
-        # differences, not rigorous local error enclosures.
-        indicators = np.array([e_j+j_sum*e_tau,e_tau])
-        vals = np.array([source,tau])
+        source=tau=source_indicator=tau_indicator=0.
+        priority={}
+        for i,record in sorted(leaves.items(),key=lambda pair:pair[1][0]):
+            a,b,d,v,e,thick=record
+            # If e were rigorous local enclosures, the accumulated tau
+            # lower bound would be max(0,tau-tau_indicator). The exponential
+            # Lipschitz argument yields this attenuated source envelope.
+            # Here e is only an embedded pair difference, so this remains
+            # an error indicator, not a proof.
+            weight=math.exp(-max(0.,tau-tau_indicator))
+            contribution=weight*(e[0]+v[0]*tau_indicator)
+            source_indicator+=contribution
+            priority[i]=(weight*e[0],e[1])
+            source+=math.exp(-tau)*v[0]
+            tau+=v[1];tau_indicator+=e[1]
+        indicators=np.array([source_indicator,tau_indicator])
+        vals=np.array([source,tau])
         if not np.isfinite(vals).all() or not np.isfinite(indicators).all():
             raise ArithmeticError("nonfinite composed map or error indicator")
-        return vals,indicators
+        return vals,indicators,priority
 
-    values,errors = totals()
-    scales = np.maximum(values,atol/rtol)
-    heap = []
-    def put(i, record):
-        leaves[i] = record
-        weight = record[4][0]/scales[0]+record[4][1]/scales[1]
-        heapq.heappush(heap,(-weight,i))
-    for i,record in list(leaves.items()):
-        put(i,record)
+    values,errors,weights=totals()
+    scales=np.maximum(values,atol/rtol)
+    heap=[]
+    thick_count=0
+    def put(i, record, weight=None):
+        nonlocal thick_count
+        leaves[i]=record
+        if record[5]:thick_count+=1
+        e=record[4] if weight is None else weight
+        score=math.inf if record[5] else e[0]/scales[0]+e[1]/scales[1]
+        heapq.heappush(heap,(-score,i))
+    for i,record in list(leaves.items()):put(i,record,weights[i])
+    def refresh(weights):
+        heap.clear()
+        for i,r in leaves.items():
+            e=weights[i]
+            score=math.inf if r[5] else e[0]/scales[0]+e[1]/scales[1]
+            heap.append((-score,i))
+        heapq.heapify(heap)
     iterations=maximum_depth=0
     while True:
         # Refresh full ordered composition periodically. Also check whenever
         # the panel budget is exhausted, rather than reject converged results.
-        if iterations%16==0 or len(leaves)>=max_panels:
-            values,errors=totals()
-            if np.all(errors <= atol + rtol*values):
+        if (thick_count==0 and iterations%16==0) or len(leaves)>=max_panels:
+            values,errors,weights=totals()
+            if thick_count==0 and np.all(errors <= atol + rtol*values):
                 return TransferMapResult(*map(float,values),*map(float,errors),
                                          checked.cache_info().misses,initial,len(leaves),maximum_depth)
+            refresh(weights)
         if len(leaves)>=max_panels:
             raise RuntimeError("global panel budget exceeded")
         _,i=heapq.heappop(heap)
-        a,b,d,_,_=leaves[i]
+        a,b,d,_,_,was_thick=leaves[i]
         if d>=max_depth:
             # The budget may have been reached since the last periodic check.
-            values,errors=totals()
-            if np.all(errors <= atol + rtol*values):
+            values,errors,weights=totals()
+            if thick_count==0 and np.all(errors <= atol + rtol*values):
                 return TransferMapResult(*map(float,values),*map(float,errors),
                                          checked.cache_info().misses,initial,len(leaves),maximum_depth)
             raise RuntimeError(f"unresolved scalar panel [{a:.17g},{b:.17g}]")
         leaves.pop(i)
+        thick_count-=int(was_thick)
         mid=a+(b-a)/2
         if not a < mid < b:
             raise ArithmeticError("affine subdivision cannot advance")

@@ -93,3 +93,14 @@ def test_recorded_external_stencil_replay_diagnostic():
         assert max(abs(x["relative_I"]) for x in row["embedded_maps"])<1e-6
         assert max(abs(x["relative_tau"]) for x in row["embedded_maps"])<1e-6
         assert all(x["tau"]<.46 for x in row["embedded_maps"])
+
+
+def test_thick_panel_does_not_falsely_pass_both_rules():
+    # Both unsplit positive Gaussian rules miss the exponential near the
+    # left boundary (review counterexample). Guard subinterval optical depth,
+    # independent of the embedded source error indicator.
+    r=run(lambda t:(1.,10000.),[0.,1.],max_panel_tau=1.)
+    assert r.tau == pytest.approx(10000.,rel=1e-12)
+    assert r.source == pytest.approx(1e-4,rel=1e-8,abs=1e-12)
+    with pytest.raises(RuntimeError,match="budget"):
+        run(lambda t:(1.,10000.),[0.,1.],max_panel_tau=1.,max_panels=32)

@@ -68,3 +68,14 @@ diagnostic output is in
 `validation/python/fixtures/mad-scalar-stencil-diagnostics.json`.
 The fixture test checks recorded observations and schema, not a rerun of the
 external HDF5 or an acceptance gate for the full astrophysical simulation.
+
+A code-review control found a separate embedded-rule failure: for a constant
+slab with optical depth 10,000, both unsplit Gauss rules missed the attenuated
+source near the boundary. The research helper now requires estimated panel
+optical depth <=1 before accepting the embedded indicator and weights local
+source indicators by preceding attenuation. The analytic thick slab
+(`j=1, alpha=10000, length=1`) now gives source 1e-4 and tau 10000; too-small
+panel budget fails explicitly. Seven tests passed, including the new control.
+The three-ray external fixture was regenerated after this correction and
+retains the observed error limits above. The cap is a sampled indicator,
+not a certified bound on an unseen opacity spike.
