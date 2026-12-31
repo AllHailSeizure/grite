@@ -107,3 +107,28 @@ def test_recorded_whole_ray_replay_distinguishes_final_selected_and_full_evidenc
     assert selected["failed_count"]==0 and selected["all_numerical_and_counter_fields_exact_match_to_v12"] is True
     assert selected["historical_v12_max_independent_relative_source"]<6.1e-8
     assert selected["historical_v12_max_independent_relative_tau"]<1.026e-7
+
+
+def test_recorded_sigma_budget_regression_keeps_independent_limits():
+    import json
+    path=Path(__file__).resolve().parents[1]/"fixtures/m87-fmks-sigma-budget-summary.json"
+    record=json.loads(path.read_text())
+    assert record["snapshot_sha256"]=="970c20083689e64addda326d9c6c0c7f143852779a45c0fc471fb6ffaae2fd10"
+    prior=record["prior_failure"]
+    assert prior["ray"]==[3,26] and prior["segment"]==126
+    assert prior["initial_grid_evals"]==74 and prior["grid_hits"]==5
+    assert prior["full_cache_entries"]+prior["component_cache_entries"]==20000
+    assert prior["sigma_visits_at_failure"]==21382
+    assert prior["error"]=="grid transition evaluation budget"
+    p=record["finite_probes"]
+    assert p["point_count"]==p["positive"]+p["negative"]==257
+    assert p["wide_interval_count"]==p["wide_intervals_straddling_zero"]==64
+    pair=record["corrected_pair"]
+    assert pair["report_sha256"]=="9a3c8c5d00647b3c7ccadd48d68019011141fb10f3ca42caede8d0e78bba42c5"
+    assert pair["failed_count"]==0 and pair["fine_fields_exact_match_prior"] is True
+    assert pair["coarse"]["sigma_evals"]==33188<200000
+    assert pair["coarse"]["grid_evals"]==11202
+    assert pair["coarse"]["stop"]==pair["fine"]["stop"]=="escape"
+    assert pair["source_relative_difference"]<4e-11 and pair["tau_relative_difference"]<1.2e-10
+    assert record["selected12"]["all_12_numerical_and_counter_fields_exact_match"] is True
+    assert record["selected12"]["report_sha256"]=="783a423490d725ed23e054a8fe7d47898f69a86b2701a56df7e8df9c59e89cc5"

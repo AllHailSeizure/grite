@@ -72,6 +72,27 @@ int main(){
     // An unrepresentably tight root tolerance must exhaust subdivision,
     // not accept a silently truncated uncertainty window.
     auto crossing=make_medium(false,4.8,true);
+    // Isolate a manufactured sigma crossing after a complete grid inventory
+    // whose separately bounded work allowance is deliberately exhausted.
+    // The former redundant curve.box() inside sigma would throw at an
+    // uncached subinterval, regardless of the remaining sigma allowance.
+    sigma_interval::Context ctx(crossing.plasma);
+    std::array<std::array<double,7>,3> F{}; F[0][0]=-.2;
+    grid_transitions::Curve curve(ctx,{4.8,0.,0.},F);
+    auto inventory=grid_transitions::locate(curve,1.,1e-8);
+    require(inventory.unresolved.empty()&&inventory.hits.empty(),"manufactured sigma path has grid transitions");
+    curve.max_evaluations=curve.evaluations;
+    std::size_t sigma_evals=0;
+    std::vector<std::pair<double,double>> windows;
+    locate_sigma_windows(curve,{0.,1.},1e-8,sigma_evals,0,[&](double lo,double hi){windows.emplace_back(lo,hi);});
+    const double sigma_root=(4.8-std::sqrt(22.))/.2;
+    require(!windows.empty()&&sigma_evals>1&&curve.evaluations==inventory.evaluations,"sigma phase consumed grid allowance or failed to subdivide");
+    bool found=false;
+    for(auto [lo,hi]:windows){require(hi-lo<=1e-8,"wide synthetic sigma window");found|=lo<=sigma_root&&hi>=sigma_root;}
+    require(found,"analytic sigma crossing missing");
+    rejects([&]{curve.box(.125,.375);},"grid transition evaluation budget");
+    std::size_t exhausted=200000;
+    rejects([&]{locate_sigma_windows(curve,{0.,1.},1e-8,exhausted,0,[](double,double){throw std::runtime_error("unexpected window");});},"sigma budget");
     rejects([&]{run(crossing,launch_at(4.8),4.6,4.8,rg,nu,1e-100,.05,1e-7,1e-11,1e-13,.05);},
             "sigma subdivision exhausted");
     std::cout<<"manufactured static-camera ray: source "<<fine.map.source<<" tau "<<fine.map.tau
