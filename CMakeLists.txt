@@ -95,6 +95,7 @@ if(GRITE_BUILD_TESTS)
 
     # Internal scalar-map quadrature controls, not yet wired into tracing.
     add_executable(grite_scalar_transfer_map_tests validation/tools/test_scalar_transfer_map.cpp)
+    target_include_directories(grite_scalar_transfer_map_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(grite_scalar_transfer_map_tests PRIVATE simularity_core)
     add_test(NAME grite_scalar_transfer_map_tests COMMAND grite_scalar_transfer_map_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/scalar-native-cases.txt")
