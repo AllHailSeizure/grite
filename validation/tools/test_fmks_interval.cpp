@@ -3,6 +3,7 @@
 #include "simularity/thermal_table.hpp"
 
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <limits>
@@ -196,10 +197,23 @@ int main(int argc,char** argv) {
     auto singleton=plasma(false,1);rejects([&]{Context invalid(singleton);},"grid layout");
     auto shifted=plasma(false,4,.1);rejects([&]{Context invalid(shifted);},"grid layout");
     std::ifstream coefficients(argv[2]);require(bool(coefficients),"missing coefficient fixture");
-    double theta,B,ne,ratio,pitch,om,rg,reference_source,reference_tau;
+    double theta,B,ne,ratio,pitch,om,rg;
+    std::string source_token,tau_token;
+    // libc++ formatted extraction can set failbit on a representable
+    // subnormal (strtod reports ERANGE there). Parse reference tokens
+    // explicitly, rejecting overflow, malformed text and unintended zero.
+    auto parse_reference=[](const std::string& token) {
+        char* end=nullptr;
+        const double value=std::strtod(token.c_str(),&end);
+        require(end==token.c_str()+token.size()&&std::isfinite(value)&&value>=0&&
+                (value>0||token=="0.0"),"invalid coefficient reference token");
+        return value;
+    };
     int coefficient_count=0,guard_admitted=0;
     double max_source_ratio=0,max_tau_ratio=0;
-    while(coefficients>>theta>>B>>ne>>ratio>>pitch>>om>>rg>>reference_source>>reference_tau){
+    while(coefficients>>theta>>B>>ne>>ratio>>pitch>>om>>rg>>source_token>>tau_token){
+        const double reference_source=parse_reference(source_token);
+        const double reference_tau=parse_reference(tau_token);
         I nc=I(kEEsu)*I(B)/(I(2)*I(std::numbers::pi)*I(kMElectronG)*I(kCCmS));
         auto ca=route_certificate::coefficient_upper(I(theta),I(ne),nc,nc*I(ratio),I(om),I(rg));
         require(ca.source>=reference_source&&ca.tau>=reference_tau,"mathematical coefficient upper bound violated");
