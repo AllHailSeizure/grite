@@ -1,0 +1,149 @@
+{
+  "scope": "One fixed MAD dense path, bounded mathematical research model; no native transfer or unique sigma-root claim.",
+  "source_commit": "e88528d5738ce7c82f3f73c5e1d03affd30709ae",
+  "snapshot_sha256": "970c20083689e64addda326d9c6c0c7f143852779a45c0fc471fb6ffaae2fd10",
+  "full_report_sha256": "94e2065f16b3a10f31365d34c664538f37ad72a64e7c1ad52b83c190abe4e1ee",
+  "ray": [
+    35,
+    24
+  ],
+  "terminal": 1001.3696485211977,
+  "segments": 680,
+  "grid_evaluations": 36974,
+  "sigma_evaluations": 12987,
+  "grid_hits_by_axis_kind": [
+    {
+      "axis": 0,
+      "kind": 0,
+      "count": 282
+    },
+    {
+      "axis": 0,
+      "kind": 2,
+      "count": 1
+    },
+    {
+      "axis": 1,
+      "kind": 0,
+      "count": 120
+    },
+    {
+      "axis": 2,
+      "kind": 0,
+      "count": 530
+    }
+  ],
+  "grid_hits": 933,
+  "grid_unique": 932,
+  "grid_possible_not_unique": [
+    {
+      "axis": 0,
+      "kind": 2,
+      "index": 0,
+      "lo": 0.0,
+      "hi": 1.0219723503905828e-09,
+      "unique": false,
+      "segment": 0
+    }
+  ],
+  "grid_unresolved": [
+    {
+      "segment": 525,
+      "lo": 0.13031065464019775,
+      "hi": 0.13031071424484253
+    },
+    {
+      "segment": 573,
+      "lo": 0.5187295079231262,
+      "hi": 0.518729567527771
+    },
+    {
+      "segment": 613,
+      "lo": 0.8104116320610046,
+      "hi": 0.8104116916656494
+    },
+    {
+      "segment": 653,
+      "lo": 0.9116364121437073,
+      "hi": 0.911636471748352
+    }
+  ],
+  "sigma_windows_raw": 157,
+  "sigma_windows_merged_same_segment": [
+    {
+      "segment": 420,
+      "lo": 0.0766647718846798,
+      "hi": 0.07666522264480591
+    },
+    {
+      "segment": 524,
+      "lo": 0.5304961557431369,
+      "hi": 0.530496803797653
+    },
+    {
+      "segment": 527,
+      "lo": 0.5125920217419561,
+      "hi": 0.5125923242464709
+    },
+    {
+      "segment": 528,
+      "lo": 0.18004043483374282,
+      "hi": 0.18004054661916574
+    },
+    {
+      "segment": 529,
+      "lo": 0.802184173946513,
+      "hi": 0.8021843311252344
+    },
+    {
+      "segment": 533,
+      "lo": 0.3345708937405835,
+      "hi": 0.33457106175200463
+    },
+    {
+      "segment": 534,
+      "lo": 0.5937275035632157,
+      "hi": 0.59372769653914
+    }
+  ],
+  "sigma_unresolved": [
+    {
+      "segment": 525,
+      "lo": 0.13031065464019775,
+      "hi": 0.13031071424484253
+    },
+    {
+      "segment": 573,
+      "lo": 0.5187295079231262,
+      "hi": 0.518729567527771
+    },
+    {
+      "segment": 613,
+      "lo": 0.8104116320610046,
+      "hi": 0.8104116916656494
+    },
+    {
+      "segment": 653,
+      "lo": 0.9116364121437073,
+      "hi": 0.911636471748352
+    }
+  ],
+  "independent_principal_phi_at_unresolved_endpoints": [
+    [
+      -3.141592649277742,
+      3.141592651582319
+    ],
+    [
+      -3.1415926502719405,
+      3.141592647502189
+    ],
+    [
+      -3.1415926469308944,
+      3.1415926507188576
+    ],
+    [
+      -3.141592651669342,
+      3.1415926458489882
+    ]
+  ]
+}

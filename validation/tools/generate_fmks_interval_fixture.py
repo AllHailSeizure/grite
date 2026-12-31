@@ -54,6 +54,30 @@ def rows():
         threshold = mp.mpf(.5*.4)+k*mp.mpf(.4)
         u = (mp.exp(threshold)-mp.mpf(1.8))/mp.mpf(2.8)
         yield ("r",k,0,*enclosing_floats(u,u))
+    # Equatorial Cartesian straight path x=3, y=-2+4u, z=0.
+    # Independent azimuth event at represented centers +/- pi0/8.
+    for k in (-1,0):
+        phi=mp.mpf(math.pi/8)+k*mp.mpf(math.pi/4)
+        u=(3*mp.tan(phi)+2)/4
+        yield ("p",k%8,0,*enclosing_floats(u,u))
+    # Meridional path x=3, y=0, z=-2+4u. Solve the represented FMKS
+    # colatitude equation at the two internal center thresholds.
+    pi0=mp.mpf(math.pi)
+    hs=mp.mpf(.3)
+    xt=mp.mpf(.82)
+    norm=pi0/2/(1+1/(15*xt**14))
+    for k,guess in ((1,.8),(2,.2)):
+        x2=mp.mpf(.125)+k*mp.mpf(.25)
+        y=2*x2-1
+        G=pi0*x2+(1-hs)/2*mp.sin(2*pi0*x2)
+        J=norm*y*(1+(y/xt)**14/15)+pi0/2
+        def event(u):
+            z=-2+4*u
+            r=mp.sqrt(9+z*z)
+            return mp.atan2(3,z)-(G+(J-G)/mp.sqrt(r))
+        u=mp.findroot(event,guess)
+        assert 0<u<1 and abs(event(u))<mp.mpf("1e-90")
+        yield ("t",k,0,*enclosing_floats(u,u))
 
 
 if __name__=="__main__":

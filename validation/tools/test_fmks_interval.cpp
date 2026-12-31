@@ -53,9 +53,11 @@ int main(int argc,char** argv) {
     radial_interval::require_ieee();
     std::ifstream file(argv[1]);require(bool(file),"missing elementary reference file");
     int count=0;char op;double a,b,low,high;
-    std::map<int,I> roots;
+    std::map<int,I> roots,phi_roots,theta_roots;
     while(file>>op>>a>>b>>low>>high) {
         if(op=='r'){roots.emplace(int(a),I(low,high));continue;}
+        if(op=='p'){phi_roots.emplace(int(a),I(low,high));continue;}
+        if(op=='t'){theta_roots.emplace(int(a),I(low,high));continue;}
         I interval(a,b),got;
         switch(op) {
             case 'l':got=interval_elementary::log(interval);break;
@@ -71,7 +73,7 @@ int main(int argc,char** argv) {
                          "elementary point enclosure unexpectedly wide");
         ++count;
     }
-    require(file.eof()&&count==1210&&roots.size()==3,"reference fixture count");
+    require(file.eof()&&count==1210&&roots.size()==3&&phi_roots.size()==2&&theta_roots.size()==2,"reference fixture count");
     rejects([]{interval_elementary::log(I(-1,2));},"log domain");
     rejects([]{interval_elementary::exp(I(-1,1.0001));},"bounded");
     rejects([]{interval_elementary::sqrt(I(-1,1));},"negative");
@@ -88,6 +90,30 @@ int main(int argc,char** argv) {
         ++radial_count;
     }
     require(radial_count==roots.size(),"missing radial center crossings");
+    // Independent angular center crossing controls in the equatorial and
+    // meridional planes. All root identities/windows must match the oracle.
+    for(int axis:{1,2}) {
+        std::array<std::array<double,7>,3> angular_f{};
+        angular_f[axis==2?1:2][0]=4.;
+        Curve angular(ctx,{3.,axis==2?-2.:0.,axis==1?-2.:0.},angular_f);
+        const auto found=locate(angular,1.,1e-8);
+        const auto& expected=axis==2?phi_roots:theta_roots;
+        require(found.unresolved.empty()&&found.hits.size()==expected.size(),"angular center count");
+        for(const auto& hit:found.hits) {
+            require(hit.e.axis==axis&&hit.e.kind==0&&expected.count(hit.e.index),"angular identity");
+            encloses(I(hit.lo,hit.hi),expected.at(hit.e.index).lo,expected.at(hit.e.index).hi);
+            require(hit.hi-hit.lo<=1e-8,"wide angular root window");
+        }
+    }
+    // Outer radial boundary must be reported as clipped, not a derivative
+    // proof over the entire interval. Outside and strict rejection separate.
+    std::array<std::array<double,7>,3> outer_f{};outer_f[0][0]=.4;
+    Curve outer(ctx,{4.8,0,0},outer_f);
+    rejects([&]{bound(ctx,outer.p,.35,.45,outer.mid(.4));},"radial grid boundary");
+    const auto clipped=bound(ctx,outer.p,.35,.45,outer.mid(.4),true);
+    require(!clipped.outside&&clipped.clipped,"missing clipped-domain flag");
+    const auto outside=bound(ctx,outer.p,.9,.91,outer.mid(.905),true);
+    require(outside.outside&&!outside.clipped,"missing outside-domain flag");
     for(double t:{.1,.35,.5,.8}) {
         const double r=1.8+2.8*t,A=1.+2./r;
         auto v=bound(ctx,curve.p,t-1e-6,t+1e-6,curve.mid(t));
@@ -130,5 +156,5 @@ int main(int argc,char** argv) {
     auto singleton=plasma(false,1);rejects([&]{Context invalid(singleton);},"grid layout");
     auto shifted=plasma(false,4,.1);rejects([&]{Context invalid(shifted);},"grid layout");
     std::cout<<count<<" independent elementary enclosures; "<<radial_count
-             <<" radial centers; sigma, branch, singleton and budget controls passed\n";
+             <<" radial centers, 4 angular centers; sigma, domain, branch, singleton and budget controls passed\n";
 }
