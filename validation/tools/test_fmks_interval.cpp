@@ -114,13 +114,13 @@ int main(int argc,char** argv) {
     Curve outer(ctx,{4.8,0,0},outer_f);
     rejects([&]{bound(ctx,outer.p,.35,.45,outer.mid(.4));},"radial grid boundary");
     const auto clipped=bound(ctx,outer.p,.35,.45,outer.mid(.4),true);
-    require(!clipped.outside&&clipped.clipped,"missing clipped-domain flag");
+    require(!clipped.outside&&clipped.clipped&&!clipped.derivative_valid,"clipped domain incorrectly admits Newton derivative");
     const auto outside=bound(ctx,outer.p,.9,.91,outer.mid(.905),true);
     require(outside.outside&&!outside.clipped,"missing outside-domain flag");
     for(double t:{.1,.35,.5,.8}) {
         const double r=1.8+2.8*t,A=1.+2./r;
         auto v=bound(ctx,curve.p,t-1e-6,t+1e-6,curve.mid(t));
-        require(!v.outside&&!v.clipped,"unexpected sigma domain clipping");
+        require(!v.outside&&!v.clipped&&v.derivative_valid&&!v.branch_possible,"smooth in-domain sigma derivative unexpectedly rejected");
         double exact=A*(r*r-9.);
         double derivative=2.8*(2.*r*A-2.*(r*r-9.)/(r*r));
         encloses(v.bound.v,exact,exact);

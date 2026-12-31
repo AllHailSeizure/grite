@@ -79,6 +79,48 @@ struct Result {
     std::size_t coalesced_clusters=0,window_bound_segments=0,native_vacuum_samples=0,native_transition_samples=0,native_point_checks=0,native_emission_point_checks=0,native_fit_samples=0;
     double window_source_upper=0,window_tau_upper=0,window_total_width=0;
 };
+// The grid inventory has a separate per-segment budget and mutable cache.
+// The sigma phase uses only its immutable represented curve and its own
+// global recursion budget. The const reference enforces that separation.
+template<class OnWindow>
+inline void locate_sigma_windows(const grid_transitions::Curve& curve,const std::vector<double>& gridcuts,
+                                 double tol,std::size_t& sigma_evals,std::size_t segment,OnWindow&& on_window){
+    const auto& ctx=curve.ctx;
+    // Retain all possible sigma root windows down to the requested width;
+    // the interval enclosure prunes only proven nonzero events.
+    std::function<void(double,double,int)> sigma;
+    sigma=[&](double lo,double hi,int depth){
+        if(++sigma_evals>200000)throw std::runtime_error("sigma budget");
+        bool valid=false;
+        try{
+            auto q=sigma_interval::bound(ctx,curve.p,lo,hi,curve.mid(lo+.5*(hi-lo)),true);
+            if(q.outside||q.bound.v.sign()==1||q.bound.v.sign()==-1)return;
+            valid=true;
+            // bound() has already evaluated the same mathematical box.
+            // Its derivative flag excludes clipped/branch-ambiguous ranges;
+            // never use a second grid-inventory lookup in the sigma phase.
+            if(!q.clipped&&q.derivative_valid&&!q.branch_possible&&
+               (q.bound.d.sign()==1||q.bound.d.sign()==-1)){
+                double m=lo+.5*(hi-lo);
+                auto qm=sigma_interval::bound(ctx,curve.p,m,m,curve.mid(m),true);
+                if(!qm.outside){
+                    auto n=radial_interval::I(m)+-(qm.bound.v/q.bound.d);
+                    double a=std::max(lo,n.lo),b=std::min(hi,n.hi);
+                    if(a>b)return;
+                    if(depth<48&&b-a<.7*(hi-lo)){sigma(a,b,depth+1);return;}
+                }
+            }
+        }catch(const std::domain_error&){}
+        if(hi-lo<=tol){
+            if(!valid)throw std::runtime_error("sigma invalid narrow window segment "+std::to_string(segment));
+            on_window(lo,hi);return;
+        }
+        double m=lo+.5*(hi-lo);
+        if(depth>=48||!(lo<m&&m<hi))throw std::runtime_error("sigma subdivision exhausted");
+        sigma(lo,m,depth+1);sigma(m,hi,depth+1);
+    };
+    for(std::size_t j=1;j<gridcuts.size();++j)sigma(gridcuts[j-1],gridcuts[j],0);
+}
 inline Result run(const GrmhdMedium& medium, const std::array<double,8>& y0,
                   double r_stop,double r_obs,double rg,double nu,double root_tol,
                   double max_panel,double quad_rtol,double ode_rtol,double ode_atol,double ode_max_step){
@@ -163,39 +205,9 @@ inline Result run(const GrmhdMedium& medium, const std::array<double,8>& y0,
         }
         auto sort_cuts=[&](){std::sort(cuts.begin(),cuts.end());cuts.erase(std::unique(cuts.begin(),cuts.end()),cuts.end());};
         sort_cuts();auto gridcuts=cuts;
-        // Retain all possible sigma root windows down to the requested width;
-        // the interval enclosure prunes only proven nonzero events.
-        std::function<void(double,double,int)> sigma;
-        sigma=[&](double lo,double hi,int depth){
-            if(++result.sigma_evals>200000)throw std::runtime_error("sigma budget");
-            bool valid=false;
-            try{
-                auto q=sigma_interval::bound(ctx,curve.p,lo,hi,curve.mid(lo+.5*(hi-lo)),true);
-                if(q.outside||q.bound.v.sign()==1||q.bound.v.sign()==-1)return;
-                valid=true;
-                // Newton contraction only on a wholly in-domain interval.
-                const auto box=curve.box(lo,hi);
-                const bool in_domain=box.x1.v.lo>=ctx.grid.startx[0]&&box.x1.v.hi<=ctx.grid.stopx()[0];
-                if(q.derivative_valid&&in_domain&&(q.bound.d.sign()==1||q.bound.d.sign()==-1)){
-                    double m=lo+.5*(hi-lo);
-                    auto qm=sigma_interval::bound(ctx,curve.p,m,m,curve.mid(m),true);
-                    if(!qm.outside){
-                        auto n=radial_interval::I(m)+-(qm.bound.v/q.bound.d);
-                        double a=std::max(lo,n.lo),b=std::min(hi,n.hi);
-                        if(a>b)return;
-                        if(depth<48&&b-a<.7*(hi-lo)){sigma(a,b,depth+1);return;}
-                    }
-                }
-            }catch(const std::domain_error&){}
-            if(hi-lo<=tol){
-                if(!valid)throw std::runtime_error("sigma invalid narrow window segment "+std::to_string(i));
-                ++result.sigma_windows;result.max_sigma_window=std::max(result.max_sigma_window,(hi-lo)*dt);root(lo,hi);affine_window(lo,hi);return;
-            }
-            double m=lo+.5*(hi-lo);
-            if(depth>=48||!(lo<m&&m<hi))throw std::runtime_error("sigma subdivision exhausted");
-            sigma(lo,m,depth+1);sigma(m,hi,depth+1);
-        };
-        for(std::size_t j=1;j<gridcuts.size();++j)sigma(gridcuts[j-1],gridcuts[j],0);
+        locate_sigma_windows(curve,gridcuts,tol,result.sigma_evals,i,[&](double lo,double hi){
+            ++result.sigma_windows;result.max_sigma_window=std::max(result.max_sigma_window,(hi-lo)*dt);root(lo,hi);affine_window(lo,hi);
+        });
         sort_cuts();
         std::function<void(double,double,int)> route;
         route=[&](double lo,double hi,int depth){
