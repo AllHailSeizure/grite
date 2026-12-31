@@ -4,7 +4,7 @@
 #include "simularity/transfer_units.hpp"
 namespace route_certificate {
 using namespace sigma_interval;
-struct Result{bool certified=false;bool vacuum=false;double theta_lower=0,ratio_lower=0,guard_lower=0,source_upper=0,tau_upper=0;};
+struct Result{bool certified=false;bool vacuum=false;double theta_lower=0,ratio_lower=0,guard_lower=0,source_upper=0,tau_upper=0;bool all_fit=false;};
 // Positive mathematical Leung bound; not a certification of the native
 // approximate Bessel/libm routine. K2(x) >= 2 exp(-x)/x^2 by its
 // positive integral representation, (s^2+2s)^(3/2)>=s^3.
@@ -83,6 +83,7 @@ inline Result cell(const Context&ctx,const std::array<D,8>&p,Box b,const std::ar
     double guard_lower=0;
     const bool fit=fit_guard(theta,ratio,guard_lower);
     Result out{fit,false,theta.lo,ratio.lo,guard_lower};
+    out.all_fit=out.certified&&ss.v.hi<0;
     if(rg>0&&out.certified){
         const I ne=p[0].v*I(ctx.rho_unit)/I(simularity::kMProtonG);
         auto upper=coefficient_upper(theta,ne,nc,om*I(nu),om,I(rg));
@@ -102,7 +103,8 @@ inline Result bound(const Context&ctx,const std::array<radial_interval::P,7>& p,
     Box b=coordinate_box(ctx,pos,lo,hi,mid);
     double start=ctx.grid.startx[0],stop=ctx.grid.stopx()[0];
     if(b.x1.v.hi<start||b.x1.v.lo>stop)return {true,true,0,0,0};
-    if(b.x1.v.lo<start||b.x1.v.hi>stop){
+    const bool clipped=b.x1.v.lo<start||b.x1.v.hi>stop;
+    if(clipped){
         if(!clip_domain)throw std::domain_error("radial grid boundary");
         b.x1.v=I(std::max(start,b.x1.v.lo),std::min(stop,b.x1.v.hi));
     }
@@ -112,10 +114,10 @@ inline Result bound(const Context&ctx,const std::array<radial_interval::P,7>& p,
     D u(I(lo,hi),I(1));std::array<I,3> xyz;std::array<I,4> k;
     for(int j=0;j<3;++j)xyz[j]=hd(p[j],u).v;
     for(int j=0;j<4;++j)k[j]=hd(p[j+3],u).v;
-    Result out{true,true,0,0,0};bool any=false;
+    Result out{true,true,0,0,0};out.all_fit=!clipped;bool any=false;
     for(auto x:X)for(auto y:Y)for(auto z:Z){
         auto q=cell(ctx,primitive_box(ctx.grid,x,y,z),b,xyz,k,nu,rg);
-        out.certified&=q.certified;out.vacuum&=q.vacuum;out.source_upper=std::max(out.source_upper,q.source_upper);out.tau_upper=std::max(out.tau_upper,q.tau_upper);
+        out.certified&=q.certified;out.vacuum&=q.vacuum;out.all_fit&=q.all_fit;out.source_upper=std::max(out.source_upper,q.source_upper);out.tau_upper=std::max(out.tau_upper,q.tau_upper);
         if(!q.vacuum){
             if(!any){out.theta_lower=q.theta_lower;out.ratio_lower=q.ratio_lower;out.guard_lower=q.guard_lower;any=true;}
             else {out.theta_lower=std::min(out.theta_lower,q.theta_lower);out.ratio_lower=std::min(out.ratio_lower,q.ratio_lower);out.guard_lower=std::min(out.guard_lower,q.guard_lower);}

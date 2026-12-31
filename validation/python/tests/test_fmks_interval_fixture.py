@@ -76,3 +76,34 @@ def test_recorded_optimization_replay_preserves_interval_inventory():
     assert image["rays"]==256 and image["failures_v9"]==image["failures_v6"]==0
     assert all(m["stop_mismatches"]==m["branch_possible"]==0 and m["branch_roots"]==347 for m in image["metrics"])
     assert all(m["source_L1_relative"]<3e-10 and m["tau_L1_relative"]<3e-10 for m in image["metrics"])
+
+
+def test_recorded_whole_ray_replay_distinguishes_final_selected_and_full_evidence():
+    import json
+    path=Path(__file__).resolve().parents[1]/"fixtures/m87-fmks-whole-ray-summary.json"
+    record=json.loads(path.read_text())
+    assert record["snapshot_sha256"]=="970c20083689e64addda326d9c6c0c7f143852779a45c0fc471fb6ffaae2fd10"
+    full=record["full16"]
+    assert full["report_sha256"]=="25e4778c6386f066b974b043151b57d39cace5a9ce1bc4efed5cf2ff79670d2f"
+    assert full["v12_report_sha256"]=="a3a6d231c260984269d96ab4d013e3340f82e9fa29c0c3b5f829680135ecfa68"
+    assert full["n"]==16 and full["rays"]==256 and full["controls"]==512
+    assert full["failed_count"]==full["stop_mismatches"]==0
+    assert full["all_numerical_and_counter_fields_exact_match_to_v12"] is True
+    assert full["source_L1_relative"]<3e-10 and full["tau_L1_relative"]<3e-10
+    assert full["max_tau"]<.267
+    assert full["max_mathematical_window_source_over_source_plus_tau_upper"]<5e-8
+    assert full["max_mathematical_window_tau_over_tau"]<9e-8
+    counts=full["counts"]
+    assert counts["unique_samples"]==9888679
+    assert counts["native_fit_samples"]+counts["native_vacuum_samples"]==counts["unique_samples"]
+    assert counts["branch_roots"]==694 and counts["branch_possible"]==0
+    assert counts["native_emission_point_checks"]==942039
+    assert record["full_run_binding_sha256"]!=record["final_source_sha256"]["bindings/native.cpp"]
+    assert record["full_run_replay_sha256"]!=record["final_source_sha256"]["validation/tools/replay_fmks_adaptive_rays.py"]
+    selected=record["final_selected12"]
+    assert selected["report_sha256"]=="ad1983c82ac51eec2bbba7e7f859f67d27e0e209947dcacea10b5a13801cad10"
+    assert selected["v12_report_sha256"]=="bee2f9b06c307801e054b4db707604f431b83418197e04aaf464ca88df214ede"
+    assert selected["rays"]==[[35,24],[22,24],[32,32]] and selected["controls"]==12
+    assert selected["failed_count"]==0 and selected["all_numerical_and_counter_fields_exact_match_to_v12"] is True
+    assert selected["historical_v12_max_independent_relative_source"]<6.1e-8
+    assert selected["historical_v12_max_independent_relative_tau"]<1.026e-7

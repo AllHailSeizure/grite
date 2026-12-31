@@ -1,4 +1,5 @@
 #ifdef GRITE_FMKS_DIAGNOSTICS
+#include "../src/native_adaptive_ray.hpp"
 #include "../src/native_sigma_interval.hpp"
 #include "../src/native_grid_transitions.hpp"
 #endif
@@ -2384,6 +2385,34 @@ PYBIND11_MODULE(_native, m) {
                 item["lo"]=a.lo;item["hi"]=a.hi;item["unique"]=a.proved_unique;hits.append(item);}
             py::dict out;out["hits"]=hits;out["unresolved"]=r.unresolved;out["evaluations"]=r.evaluations;return out;
         });
+
+    m.def("_diagnostic_static_launch", [](const Geometry& geometry,const std::array<double,8>& state,double radius){
+        auto q=adaptive_ray_diag::validate_static_launch(geometry,state,radius);
+        py::dict out;
+        out["radius_error"]=q.radius_error;out["radius_tolerance"]=q.radius_tolerance;
+        out["normalized_null_residual"]=q.normalized_null_residual;
+        out["static_frequency_error"]=q.static_frequency_error;
+        out["inward_radial_ratio"]=q.inward_radial_ratio;
+        return out;
+    });
+
+    m.def("_diagnostic_adaptive_ray", [](const PyGrmhdMedium& medium,const std::array<double,8>& state,
+              double r_stop,double r_obs,double rg,double nu,double root_tol,double max_panel,double rtol,
+              double ode_rtol,double ode_atol,double ode_max_step){
+        // The native medium may borrow NumPy storage. Keep the GIL in this
+        // validation-only call; its caller must also exclude concurrent
+        // mutations by NumPy/native code or other aliases throughout the run.
+        const auto r=adaptive_ray_diag::run(medium,state,r_stop,r_obs,rg,nu,root_tol,max_panel,rtol,ode_rtol,ode_atol,ode_max_step);
+        py::dict out;
+        out["source"]=r.map.source;out["tau"]=r.map.tau;
+        out["estimated_source_error"]=r.map.estimated_source_error;out["estimated_tau_error"]=r.map.estimated_tau_error;
+        out["unique_samples"]=r.map.unique_samples;out["accepted_panels"]=r.map.accepted_panels;
+        out["terminal"]=r.terminal;out["stop"]=r.stop;out["segments"]=r.segments;
+        out["branch_roots"]=r.branch_roots;out["branch_possible"]=r.branch_possible;out["grid_roots"]=r.grid_roots;out["grid_possible"]=r.grid_possible;out["sigma_windows"]=r.sigma_windows;
+        out["sigma_evals"]=r.sigma_evals;out["route_evals"]=r.route_evals;out["grid_evals"]=r.grid_evals;
+        out["route_vacuum"]=r.route_vacuum;out["route_fit"]=r.route_fit;out["edges"]=r.edges;
+        out["native_emission_point_checks"]=r.native_emission_point_checks;out["native_fit_samples"]=r.native_fit_samples;out["native_vacuum_samples"]=r.native_vacuum_samples;out["native_transition_samples"]=r.native_transition_samples;out["native_point_checks"]=r.native_point_checks;out["window_source_upper"]=r.window_source_upper;out["window_tau_upper"]=r.window_tau_upper;out["window_total_width"]=r.window_total_width;out["window_bound_segments"]=r.window_bound_segments;out["coalesced_clusters"]=r.coalesced_clusters;out["coalesced_width"]=r.coalesced_width;out["max_coalesced_width"]=r.max_coalesced_width;out["max_sigma_window"]=r.max_sigma_window;out["max_grid_possible"]=r.max_grid_possible;return out;
+    });
 
 #endif // GRITE_FMKS_DIAGNOSTICS
 }

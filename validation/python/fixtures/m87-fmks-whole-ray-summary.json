@@ -1,0 +1,89 @@
+{
+  "scope": "Research-only thermal approximate fit, sigma=1, no kappa/sheath, below-cutoff static camera. No production route or physical M87 claim.",
+  "snapshot_sha256": "970c20083689e64addda326d9c6c0c7f143852779a45c0fc471fb6ffaae2fd10",
+  "base_optimization_merge": "a3460c37853ad1cb52d42056399707b20596a294",
+  "final_source_sha256": {
+    "src/native_adaptive_ray.hpp": "e6ed636814fdba44dd12cba5af3960923f0bc9c302fd010985c1c18b4dcb6fb2",
+    "src/native_route_certificate.hpp": "bdbf3c1a37ffc13d94b857bc23537a32c69259bb4291b1172b5764df9e4e9526",
+    "src/native_grid_transitions.hpp": "9602cc1c19fdcfbf36906c93bf929f161392f630dd10c372968932b0648dc1d3",
+    "src/native_sigma_interval.hpp": "d39ce02fbabd5e75814169cff13848ad07e7a11f1cfbbcf5b7b85b66a77da2ea",
+    "src/interval_elementary.hpp": "5614c704af6dfb8b6f4f6bcf394b438168327801441b01b8fe26fa67268a4dc7",
+    "src/scalar_transfer_map.hpp": "df9eb39566f84130ce313e24926ab1232b7cf2371a8c33698a72323bbdec91af",
+    "src/radial_emitter.hpp": "d3ede510da747536d4c30b36b1bae11e1cd36224a286ea1befa3c8142863302f",
+    "bindings/native.cpp": "3ff1b0c7c69e6eca4a3a1937adc8b379ef0bd3c7afe94f349bd9fac7b3efdf5a",
+    "validation/tools/replay_fmks_adaptive_rays.py": "29ffd90c5aa730e1148c9b48c3b8eebd86b3ef0638f3c7a544f57ab74a4ffcb9"
+  },
+  "prior_full_run_difference": "Full guarded16 replay used identical native arithmetic/headers including input and depth guards; its binding released the GIL and local replay did not mark the otherwise immutable array read-only. Final binding retains GIL, final replay marks local array read-only; selected12 rerun on that exact binding. No claim of full16 under final GIL-only change.",
+  "full_run_binding_sha256": "1538c61c3d7df64137728cb51695cad3c87e2fa121d7a986f225abc99be7b2ec",
+  "full_run_replay_sha256": "77a3f47ee73897bfed6a86b0c580be3511134ef311f64f82462bab3df4d6660e",
+  "full16": {
+    "report_sha256": "25e4778c6386f066b974b043151b57d39cace5a9ce1bc4efed5cf2ff79670d2f",
+    "v12_report_sha256": "a3a6d231c260984269d96ab4d013e3340f82e9fa29c0c3b5f829680135ecfa68",
+    "n": 16,
+    "rays": 256,
+    "controls": 512,
+    "failed_count": 0,
+    "stop_mismatches": 0,
+    "all_numerical_and_counter_fields_exact_match_to_v12": true,
+    "source_L1_relative": 2.8541791428532634e-10,
+    "source_max_absolute": 5.918795726971016e-13,
+    "source_Linf_relative": 8.710005454372902e-10,
+    "tau_L1_relative": 2.7667861125416673e-10,
+    "tau_max_absolute": 2.0635293473958427e-10,
+    "tau_Linf_relative": 7.750476412903656e-10,
+    "max_tau": 0.2662454844660004,
+    "max_mathematical_window_source_over_source_plus_tau_upper": 4.7250821070485155e-08,
+    "max_mathematical_window_tau_over_tau": 8.312558490539492e-08,
+    "max_mathematical_window_tau_upper": 2.2708675151460253e-09,
+    "counts": {
+      "unique_samples": 9888679,
+      "native_fit_samples": 8421902,
+      "native_vacuum_samples": 1466777,
+      "native_transition_samples": 60484,
+      "native_emission_point_checks": 942039,
+      "native_point_checks": 149827,
+      "branch_roots": 694,
+      "branch_possible": 0,
+      "grid_roots": 348580,
+      "grid_possible": 956,
+      "sigma_windows": 2965,
+      "route_vacuum": 612372,
+      "route_fit": 833741,
+      "coalesced_clusters": 3678,
+      "accepted_panels": 622222,
+      "window_bound_segments": 4614
+    }
+  },
+  "final_selected12": {
+    "report_sha256": "ad1983c82ac51eec2bbba7e7f859f67d27e0e209947dcacea10b5a13801cad10",
+    "v12_report_sha256": "bee2f9b06c307801e054b4db707604f431b83418197e04aaf464ca88df214ede",
+    "rays": [
+      [
+        35,
+        24
+      ],
+      [
+        22,
+        24
+      ],
+      [
+        32,
+        32
+      ]
+    ],
+    "controls": 12,
+    "failed_count": 0,
+    "all_numerical_and_counter_fields_exact_match_to_v12": true,
+    "historical_v12_max_independent_relative_source": 6.099377980461895e-08,
+    "historical_v12_max_independent_relative_tau": 1.0252197824023312e-07
+  },
+  "launch_controls": {
+    "count": 259,
+    "max_radius_error": 0.0,
+    "radius_tolerance": 1.4210854715202004e-11,
+    "max_normalized_null_residual": 7.17102500688465e-16,
+    "max_frequency_residual": 4.440892098500626e-16,
+    "min_inward_ratio": 0.9999999938182159
+  },
+  "compiler": "g++ Debian 14.2.0-19, -std=c++20 -O2 -fno-fast-math -ffp-contract=off, strict core"
+}
