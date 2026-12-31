@@ -104,3 +104,19 @@ def test_thick_panel_does_not_falsely_pass_both_rules():
     assert r.source == pytest.approx(1e-4,rel=1e-8,abs=1e-12)
     with pytest.raises(RuntimeError,match="budget"):
         run(lambda t:(1.,10000.),[0.,1.],max_panel_tau=1.,max_panels=32)
+
+
+def test_native_scalar_fixture_reproduces_independent_controls():
+    from generate_scalar_native_fixture import fixtures
+    path = Path(__file__).resolve().parents[1]/"fixtures/scalar-native-cases.txt"
+    rows = [line.split() for line in path.read_text().splitlines()]
+    cases = list(fixtures())
+    assert len(rows) == len(cases)
+    for row, (name, sample, edges, ref) in zip(rows, cases):
+        assert row[0] == name
+        frozen_ref = list(map(float, row[1:3]))
+        frozen_map = list(map(float, row[3:5]))
+        assert frozen_ref == pytest.approx(ref, rel=1e-12, abs=1e-14)
+        r = run(sample, edges)
+        assert frozen_map == pytest.approx((r.source, r.tau), rel=2e-9, abs=1e-13)
+        assert frozen_map == pytest.approx(ref, rel=2e-9, abs=1e-13)
