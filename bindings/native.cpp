@@ -2361,6 +2361,8 @@ PYBIND11_MODULE(_native, m) {
             py::dict out;
             out["outside"]=result.outside;
             out["clipped"]=result.clipped;
+            out["derivative_valid"]=result.derivative_valid;
+            out["branch_possible"]=result.branch_possible;
             out["value"]=std::array<double,2>{result.bound.v.lo,result.bound.v.hi};
             out["derivative"]=std::array<double,2>{result.bound.d.lo,result.bound.d.hi};
             return out;

@@ -1,0 +1,358 @@
+{
+  "scope": "Three fixed actual MAD mathematical dense-path branch inventories, no native transfer or all-ray certification.",
+  "snapshot_sha256": "970c20083689e64addda326d9c6c0c7f143852779a45c0fc471fb6ffaae2fd10",
+  "replay_source_sha256": {
+    "src/native_sigma_interval.hpp": "af723db2a1e8f7324a53c6a1626e025973f86035415b2d356b2c3346cf6104c6",
+    "src/native_grid_transitions.hpp": "f31d1e01b36ab71cb5f5e9abf62a4d4bcfc119a5af69256274985ee6b3e6417f",
+    "src/interval_elementary.hpp": "5508b93bc00bc8ec3472b8574e7fb73a84f5cecc461e9f0dd9efc18af8aaf094",
+    "bindings/native.cpp": "6df3906f3d65f58bb0390cdf22d5c14ea566eb971f57c4618de8c69a4a0a7231",
+    "validation/tools/replay_fmks_intervals.py": "52a386212fd5296baa003658d4cfb5bd567cfe354051d765ef6e58c7084257df"
+  },
+  "route_header_not_used_in_this_replay": true,
+  "ray_results": [
+    {
+      "ray": [
+        35,
+        24
+      ],
+      "terminal": 1001.3696485211977,
+      "segments": 680,
+      "report_sha256": "90acfab815e29fb9fc57bac06a4e0307c9c69597fe73932feb683615fa5697da",
+      "grid_evals": 36809,
+      "sigma_evals": 12687,
+      "hits": 937,
+      "unique": 936,
+      "grid_hits_by_axis_kind": [
+        {
+          "axis": 0,
+          "kind": 0,
+          "count": 282
+        },
+        {
+          "axis": 0,
+          "kind": 2,
+          "count": 1
+        },
+        {
+          "axis": 1,
+          "kind": 0,
+          "count": 120
+        },
+        {
+          "axis": 2,
+          "kind": 0,
+          "count": 530
+        },
+        {
+          "axis": 2,
+          "kind": 3,
+          "count": 4
+        }
+      ],
+      "principal_branch_hits": [
+        {
+          "axis": 2,
+          "kind": 3,
+          "index": 0,
+          "lo": 0.13031069497947778,
+          "hi": 0.1303106956427188,
+          "unique": true,
+          "segment": 525
+        },
+        {
+          "axis": 2,
+          "kind": 3,
+          "index": 0,
+          "lo": 0.5187295180266341,
+          "hi": 0.5187295399462826,
+          "unique": true,
+          "segment": 573
+        },
+        {
+          "axis": 2,
+          "kind": 3,
+          "index": 0,
+          "lo": 0.8104116738029705,
+          "hi": 0.8104116738169078,
+          "unique": true,
+          "segment": 613
+        },
+        {
+          "axis": 2,
+          "kind": 3,
+          "index": 0,
+          "lo": 0.9116364233009294,
+          "hi": 0.9116364267433932,
+          "unique": true,
+          "segment": 653
+        }
+      ],
+      "grid_possible_not_unique": [
+        {
+          "axis": 0,
+          "kind": 2,
+          "index": 0,
+          "lo": 0.0,
+          "hi": 1.0219723503905828e-09,
+          "unique": false,
+          "segment": 0
+        }
+      ],
+      "grid_unresolved": [],
+      "sigma_unresolved": [],
+      "sigma_windows_raw": 157,
+      "sigma_windows_merged_same_segment": [
+        {
+          "segment": 420,
+          "lo": 0.0766647718846798,
+          "hi": 0.07666522264480591
+        },
+        {
+          "segment": 524,
+          "lo": 0.5304961557431369,
+          "hi": 0.530496803797653
+        },
+        {
+          "segment": 527,
+          "lo": 0.5125920217419561,
+          "hi": 0.5125923242464709
+        },
+        {
+          "segment": 528,
+          "lo": 0.18004043483374282,
+          "hi": 0.18004054661916574
+        },
+        {
+          "segment": 529,
+          "lo": 0.802184173946513,
+          "hi": 0.8021843311252344
+        },
+        {
+          "segment": 533,
+          "lo": 0.3345708937405835,
+          "hi": 0.33457106175200463
+        },
+        {
+          "segment": 534,
+          "lo": 0.5937275035632157,
+          "hi": 0.59372769653914
+        }
+      ]
+    },
+    {
+      "ray": [
+        22,
+        24
+      ],
+      "terminal": 2009.4181562907818,
+      "segments": 1066,
+      "report_sha256": "9113e7fb2601e5286cf3a5505581051da3bd192ae13d12bce6d575b1351bf667",
+      "grid_evals": 19954,
+      "sigma_evals": 15672,
+      "hits": 1031,
+      "unique": 1029,
+      "grid_hits_by_axis_kind": [
+        {
+          "axis": 0,
+          "kind": 0,
+          "count": 510
+        },
+        {
+          "axis": 0,
+          "kind": 2,
+          "count": 2
+        },
+        {
+          "axis": 1,
+          "kind": 0,
+          "count": 337
+        },
+        {
+          "axis": 2,
+          "kind": 0,
+          "count": 181
+        },
+        {
+          "axis": 2,
+          "kind": 3,
+          "count": 1
+        }
+      ],
+      "principal_branch_hits": [
+        {
+          "axis": 2,
+          "kind": 3,
+          "index": 0,
+          "lo": 0.19244472746564154,
+          "hi": 0.1924447274783146,
+          "unique": true,
+          "segment": 525
+        }
+      ],
+      "grid_possible_not_unique": [
+        {
+          "axis": 0,
+          "kind": 2,
+          "index": 0,
+          "lo": 0.0,
+          "hi": 1.0275243601465193e-09,
+          "unique": false,
+          "segment": 0
+        },
+        {
+          "axis": 0,
+          "kind": 2,
+          "index": 0,
+          "lo": 0.3961221021676622,
+          "hi": 0.3961221026938802,
+          "unique": false,
+          "segment": 1065
+        }
+      ],
+      "grid_unresolved": [],
+      "sigma_unresolved": [],
+      "sigma_windows_raw": 216,
+      "sigma_windows_merged_same_segment": [
+        {
+          "segment": 431,
+          "lo": 0.3181250637952118,
+          "hi": 0.3181254572778527
+        },
+        {
+          "segment": 507,
+          "lo": 0.3371716112652487,
+          "hi": 0.33717178668427195
+        },
+        {
+          "segment": 514,
+          "lo": 0.8087340638116358,
+          "hi": 0.8087341619285251
+        },
+        {
+          "segment": 538,
+          "lo": 0.38895068957831036,
+          "hi": 0.38895093995881813
+        },
+        {
+          "segment": 539,
+          "lo": 0.6375187088392537,
+          "hi": 0.6375188739911211
+        },
+        {
+          "segment": 540,
+          "lo": 0.5174697319062722,
+          "hi": 0.5174699379861198
+        },
+        {
+          "segment": 540,
+          "lo": 0.6576389428810162,
+          "hi": 0.6576392011528644
+        },
+        {
+          "segment": 565,
+          "lo": 0.5599071238596169,
+          "hi": 0.5599073384426677
+        }
+      ]
+    },
+    {
+      "ray": [
+        32,
+        32
+      ],
+      "terminal": 999.6222279124452,
+      "segments": 683,
+      "report_sha256": "9113e7fb2601e5286cf3a5505581051da3bd192ae13d12bce6d575b1351bf667",
+      "grid_evals": 17022,
+      "sigma_evals": 10274,
+      "hits": 752,
+      "unique": 751,
+      "grid_hits_by_axis_kind": [
+        {
+          "axis": 0,
+          "kind": 0,
+          "count": 282
+        },
+        {
+          "axis": 0,
+          "kind": 2,
+          "count": 1
+        },
+        {
+          "axis": 1,
+          "kind": 0,
+          "count": 6
+        },
+        {
+          "axis": 2,
+          "kind": 0,
+          "count": 459
+        },
+        {
+          "axis": 2,
+          "kind": 3,
+          "count": 4
+        }
+      ],
+      "principal_branch_hits": [
+        {
+          "axis": 2,
+          "kind": 3,
+          "index": 0,
+          "lo": 0.5892033413836574,
+          "hi": 0.5892033439776486,
+          "unique": true,
+          "segment": 547
+        },
+        {
+          "axis": 2,
+          "kind": 3,
+          "index": 0,
+          "lo": 0.6199772398296475,
+          "hi": 0.6199772399022274,
+          "unique": true,
+          "segment": 592
+        },
+        {
+          "axis": 2,
+          "kind": 3,
+          "index": 0,
+          "lo": 0.0705242936516606,
+          "hi": 0.07052429373199168,
+          "unique": true,
+          "segment": 636
+        },
+        {
+          "axis": 2,
+          "kind": 3,
+          "index": 0,
+          "lo": 0.21580503823914648,
+          "hi": 0.21580504088708963,
+          "unique": true,
+          "segment": 679
+        }
+      ],
+      "grid_possible_not_unique": [
+        {
+          "axis": 0,
+          "kind": 2,
+          "index": 0,
+          "lo": 0.0,
+          "hi": 8.667946471500042e-10,
+          "unique": false,
+          "segment": 0
+        }
+      ],
+      "grid_unresolved": [],
+      "sigma_unresolved": [],
+      "sigma_windows_raw": 150,
+      "sigma_windows_merged_same_segment": [
+        {
+          "segment": 423,
+          "lo": 0.32036523148417473,
+          "hi": 0.3203657902777195
+        }
+      ]
+    }
+  ]
+}

@@ -37,18 +37,22 @@ def test_binding_analytic_sigma_and_center_transitions():
         deriv=2.8*(2*r*a-2*(r*r-9)/(r*r))
         q=native._diagnostic_sigma_bounds(m,origin,f,t-1e-6,t+1e-6,False)
         assert not q["outside"] and not q["clipped"]
+        assert q["derivative_valid"] and not q["branch_possible"]
         assert q["value"][0] <= ref <= q["value"][1]
         assert q["derivative"][0] <= deriv <= q["derivative"][1]
 
 
-def test_binding_fail_closed_for_unsupported_grid_branch_and_shape():
+def test_binding_branch_value_hull_and_unsupported_grid_shape():
     m=make_medium()
     y=np.array([-3.,-.1,0.])
     f=np.zeros((7,3)); f[0,1]=.2
-    with pytest.raises((ValueError,RuntimeError), match="azimuth"):
-        native._diagnostic_sigma_bounds(m,y,f,.49,.51,False)
+    q=native._diagnostic_sigma_bounds(m,y,f,.49,.51,False)
+    assert q["branch_possible"] and not q["derivative_valid"]
     seam=native._diagnostic_grid_transitions(m,y,f,1.,1e-7)
-    assert any(a<=.5<=b for a,b in seam["unresolved"])
+    assert not seam["unresolved"] and len(seam["hits"])==1
+    event=seam["hits"][0]
+    assert (event["axis"],event["kind"],event["index"])==(2,3,0)
+    assert event["unique"] and event["lo"]<=.5<=event["hi"]
     with pytest.raises(ValueError, match="grid layout"):
         native._diagnostic_sigma_bounds(make_medium(1),y,f,.1,.2,False)
     with pytest.raises(ValueError, match="dense sigma input"):

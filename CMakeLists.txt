@@ -105,7 +105,8 @@ if(GRITE_BUILD_TESTS)
     target_include_directories(grite_fmks_interval_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(grite_fmks_interval_tests PRIVATE simularity_core)
     add_test(NAME grite_fmks_interval_tests COMMAND grite_fmks_interval_tests
-        "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/interval-elementary-cases.txt")
+        "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/interval-elementary-cases.txt"
+        "${CMAKE_CURRENT_SOURCE_DIR}/validation/python/fixtures/fmks-coefficient-bounds.txt")
 
     add_executable(simularity_trace_tests tests/test_trace.cpp)
     target_link_libraries(simularity_trace_tests PRIVATE simularity_core)
