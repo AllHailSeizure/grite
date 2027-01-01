@@ -1,5 +1,6 @@
 #include <grite/version.hpp>
 #include "runfile.hpp"
+#include "checkpoint.hpp"
 #include <simularity/camera.hpp>
 #include <simularity/batch.hpp>
 #include <simularity/disc_trace.hpp>
@@ -38,6 +39,10 @@ using namespace simularity;
 constexpr std::string_view help = R"HELP(GRITE: standalone C++ radiative transfer and ray tracing
 Usage:
   grite run FILE   (versioned portable JSON experiment)
+  Image/trace-batch/run options: --checkpoint-dir DIR --checkpoint-batch-rays N
+       --checkpoint-mode new|resume [--checkpoint-limit-batches N]
+       [--checkpoint-validation-plan FILE]
+       A bounded incomplete checkpoint exits 4, with no image on stdout.
   grite geometry --x X --y Y --z Z [--mass M --a A --charge Q]
   grite observer --r R [--mass M --a A --charge Q --theta-deg T --phi-deg P --observer MODEL]
   grite trace-history [trace options]
@@ -79,14 +84,14 @@ gold: published analytic Gold model and observing frequency/scale; explicit
       an instrument-convolved image.
 Output: one schema-versioned JSON object on stdout for successful commands,
         or an unresolved trace object with nonzero exit code.
-Exit: 0 success, 2 invalid arguments/input, 3 numerical/solver failure.
+Exit: 0 success, 2 invalid arguments/input, 3 numerical/solver failure, 4 checkpoint incomplete.
 )HELP";
 
 class Arguments {
 public:
     explicit Arguments(std::map<std::string,std::string> values): values_(std::move(values)) {}
-    Arguments(int argc, char** argv) {
-        for (int i = 2; i < argc; i += 2) {
+    Arguments(int argc, char** argv, int start=2) {
+        for (int i = start; i < argc; i += 2) {
             const std::string flag = argv[i];
             if (!flag.starts_with("--") || i + 1 == argc ||
                 std::string_view(argv[i + 1]).starts_with("--")) {
@@ -134,6 +139,8 @@ public:
         return parsed;
     }
 
+    const auto& values() const { return values_; }
+
     void finish() const {
         if (!values_.empty()) throw std::invalid_argument("unknown option: " + values_.begin()->first);
     }
@@ -176,6 +183,212 @@ void json_number(std::ostream& out, const std::optional<double>& x) {
 }
 
 const grite_run::RunFile* active_run = nullptr; // Single-command CLI, not a library global.
+
+
+std::optional<grite_checkpoint::Request> checkpoint; // Single-command CLI only.
+
+void checkpoint_options(Arguments& args, std::string_view command) {
+    const bool supplied=args.has("--checkpoint-dir")||args.has("--checkpoint-batch-rays")||
+        args.has("--checkpoint-mode")||args.has("--checkpoint-limit-batches")||args.has("--checkpoint-validation-plan");
+    if(!supplied)return;
+    if(command!="trace-batch"&&command!="gold"&&command!="riaf"&&command!="jet"&&
+       command!="grmhd"&&command!="polarized-thin-disc"&&command!="polarized-riaf"&&command!="polarized-grmhd")
+        throw std::invalid_argument("checkpoint unsupported for this command");
+    checkpoint.emplace();
+    const auto dir=args.text("--checkpoint-dir");
+    if(dir.empty())throw std::invalid_argument("checkpoint directory cannot be empty");
+    checkpoint->directory=dir;
+    const int rays=args.integer("--checkpoint-batch-rays",64);
+    if(rays<1||rays>10000)throw std::invalid_argument("checkpoint-batch-rays must be 1..10000");
+    checkpoint->batch_rays=static_cast<std::size_t>(rays);
+    const auto mode=args.text("--checkpoint-mode","new");
+    if(mode!="new"&&mode!="resume")throw std::invalid_argument("checkpoint-mode must be new or resume");
+    checkpoint->resume=mode=="resume";
+    const int limit=args.integer("--checkpoint-limit-batches",0);
+    if(limit<0)throw std::invalid_argument("checkpoint-limit-batches must be nonnegative");
+    checkpoint->limit_batches=static_cast<std::size_t>(limit);
+    if(active_run)checkpoint->run_sha256=active_run->sha256;
+    if(args.has("--checkpoint-validation-plan")) {
+        const auto path=std::filesystem::path(args.text("--checkpoint-validation-plan"));
+        if(!std::filesystem::is_regular_file(path)||std::filesystem::file_size(path)>1048576)
+            throw std::invalid_argument("checkpoint validation plan must be a regular file of at most 1 MiB");
+        checkpoint->validation_plan_sha256=grite_run::sha256_file(path);
+    }
+}
+
+std::unique_ptr<grite_run::VerifiedAsset> input_asset(std::string_view key,const std::string& path) {
+    if(active_run)return std::make_unique<grite_run::VerifiedAsset>(active_run->assets.at(std::string(key)));
+    if(checkpoint){
+        if(!std::filesystem::is_regular_file(path))throw std::invalid_argument("checkpoint input must be a regular file");
+        return std::make_unique<grite_run::VerifiedAsset>(grite_run::Asset{path,"",path});
+    }
+    return {};
+}
+
+void finish_asset(std::string_view key,grite_run::VerifiedAsset* asset) {
+    if(asset) {
+        auto digest=asset->verify();
+        if(checkpoint)checkpoint->asset_sha256.emplace(key,std::move(digest));
+    }
+}
+
+std::ostringstream record_writer() {
+    std::ostringstream out;
+    out.imbue(std::locale::classic());
+    out<<std::setprecision(std::numeric_limits<double>::max_digits10);
+    return out;
+}
+
+std::istringstream record_reader(const std::string& text) {
+    std::istringstream in(text);
+    in.imbue(std::locale::classic());
+    return in;
+}
+
+[[noreturn]] void invalid_record() {throw std::runtime_error("checkpoint: invalid or unresolved ray record");}
+
+double finite_record(std::istream& in) {
+    double number;
+    if(!(in>>number)||!std::isfinite(number))invalid_record();
+    return number;
+}
+
+std::optional<double> optional_record(std::istream& in) {
+    std::string token;
+    if(!(in>>token))invalid_record();
+    if(token=="null")return std::nullopt;
+    auto field=record_reader(token);
+    const auto value=finite_record(field);
+    if(!field.eof())invalid_record();
+    return value;
+}
+
+void write_optional(std::ostream& out,std::optional<double> value) {
+    if(value&&std::isfinite(*value))out<<*value;
+    else out<<"null";
+}
+
+void record_end(std::istream& in) {
+    std::string extra;
+    if(in>>extra||!in.eof())invalid_record();
+}
+
+struct ScalarPixel {double intensity,tau;std::string stop;};
+
+std::string encode(const ScalarPixel& value) {
+    auto out=record_writer();out<<value.intensity<<' '<<value.tau<<' '<<value.stop;return out.str();
+}
+void decode(std::istream& in,ScalarPixel& value) {
+    value.intensity=finite_record(in);value.tau=finite_record(in);
+    if(!(in>>value.stop)||value.intensity<0||value.tau<0||
+       (value.stop!="capture"&&value.stop!="escape"&&value.stop!="tau_cut"))invalid_record();
+}
+
+bool resolved_trace(const CartesianTraceResult& ray) {
+    return !ray.failure&&(ray.ray_class=="captured"||
+        (ray.ray_class=="escaped"&&ray.theta&&ray.phi&&std::isfinite(*ray.theta)&&
+         std::isfinite(*ray.phi)&&std::isfinite(ray.frequency)&&ray.frequency>0));
+}
+std::string encode(const CartesianTraceResult& ray) {
+    if(!resolved_trace(ray))throw std::runtime_error("checkpoint: unresolved trace: "+
+        ray.failure.value_or(ray.ray_class));
+    auto out=record_writer();
+    out<<ray.ray_class<<' ';write_optional(out,ray.frequency);out<<' ';
+    write_optional(out,ray.theta);out<<' ';write_optional(out,ray.phi);
+    return out.str();
+}
+void decode(std::istream& in,CartesianTraceResult& ray) {
+    if(!(in>>ray.ray_class))invalid_record();
+    ray.frequency=optional_record(in).value_or(std::numeric_limits<double>::quiet_NaN());
+    ray.theta=optional_record(in);ray.phi=optional_record(in);
+    if(!resolved_trace(ray))invalid_record();
+}
+
+std::string encode(const PolarizedRayResult& ray) {
+    auto out=record_writer();
+    for(double v:ray.stokes_nu_cgs)out<<v<<' ';
+    out<<ray.optical_depth_I<<' '<<ray.stop<<' '<<ray.transfer_steps;
+    return out.str();
+}
+void decode(std::istream& in,PolarizedRayResult& ray) {
+    for(auto& v:ray.stokes_nu_cgs)v=finite_record(in);
+    ray.optical_depth_I=finite_record(in);
+    if(!(in>>ray.stop>>ray.transfer_steps)||ray.transfer_steps<0||
+       (ray.stop!="capture"&&ray.stop!="escape"))invalid_record();
+}
+std::string encode(const PolarizedDiscRay& ray) {
+    auto out=record_writer();
+    for(double v:ray.stokes_nu_cgs)out<<v<<' ';
+    out<<ray.stop<<' ';write_optional(out,ray.r_hit);
+    return out.str();
+}
+void decode(std::istream& in,PolarizedDiscRay& ray) {
+    for(auto& v:ray.stokes_nu_cgs)v=finite_record(in);
+    if(!(in>>ray.stop)||(ray.stop!="capture"&&ray.stop!="escape"&&ray.stop!="disc"))invalid_record();
+    ray.r_hit=optional_record(in);
+    if((ray.stop=="disc")!=ray.r_hit.has_value()||(ray.r_hit&&*ray.r_hit<=0))invalid_record();
+}
+
+template<class T>
+T decode_record(const std::string& text) {
+    T value{};
+    auto in=record_reader(text);
+    decode(in,value);
+    record_end(in);
+    return value;
+}
+
+// Each solver still sees the original camera and exact global ray coordinates.
+// Partition only the independent work; never construct a smaller camera.
+template<class T,class Compute>
+std::vector<T> ray_batches(std::string_view command,std::size_t count,Compute compute) {
+    if(!checkpoint)return compute(0,count);
+    std::vector<T> result;
+    result.reserve(count);
+    grite_checkpoint::execute(*checkpoint,command,count,
+        [&](std::size_t begin,std::size_t end){
+            auto rays=compute(begin,end);
+            std::vector<std::string> values;
+            values.reserve(rays.size());
+            for(std::size_t i=0;i<rays.size();++i){
+                try{values.push_back(encode(rays[i]));}
+                catch(const std::exception& exc){
+                    throw std::runtime_error("ray "+std::to_string(begin+i)+": "+exc.what());
+                }
+            }
+            return values;
+        },[](const std::string& value){(void)decode_record<T>(value);},
+        [&](const std::string& value){result.push_back(decode_record<T>(value));});
+    return result;
+}
+
+template<class T>
+std::vector<T> subset(const std::vector<T>& data,std::size_t begin,std::size_t end) {
+    return {data.begin()+static_cast<std::ptrdiff_t>(begin),data.begin()+static_cast<std::ptrdiff_t>(end)};
+}
+
+TransferBatchResult scalar_batches(std::string_view command,const CartesianObserver& camera,
+    const std::vector<std::pair<double,double>>& pixels,const TransferMedium& medium,
+    const TransferOptions& opt,int workers) {
+    if(!checkpoint)return integrate_camera_batch(camera,pixels,medium,opt,workers);
+    const auto rays=ray_batches<ScalarPixel>(command,pixels.size(),[&](std::size_t begin,std::size_t end){
+        auto batch=integrate_camera_batch(camera,subset(pixels,begin,end),medium,opt,workers);
+        if(batch.intensity_nu.size()!=end-begin||batch.optical_depth.size()!=end-begin||batch.stop.size()!=end-begin)
+            throw std::runtime_error("unexpected native transfer dimensions");
+        std::vector<ScalarPixel> values;
+        values.reserve(end-begin);
+        for(std::size_t i=0;i<end-begin;++i)
+            values.push_back({batch.intensity_nu[i],batch.optical_depth[i],batch.stop[i]});
+        return values;
+    });
+    TransferBatchResult result;
+    for(const auto& ray:rays){
+        result.intensity_nu.push_back(ray.intensity);
+        result.optical_depth.push_back(ray.tau);
+        result.stop.push_back(ray.stop);
+    }
+    return result;
+}
 
 void header(std::ostream& out, std::string_view command) {
     out << "{\"schema_version\":1,\"engine\":\"GRITE\",\"engine_version\":";
@@ -420,7 +633,7 @@ int gold_command(Arguments& args, std::ostream& out) {
             pixels.emplace_back(x, y);
         }
     }
-    const auto result = integrate_camera_batch(camera, pixels, medium, opt, workers);
+    const auto result = scalar_batches("gold",camera, pixels, medium, opt, workers);
     if (result.intensity_nu.size() != pixels.size() ||
         result.optical_depth.size() != pixels.size() || result.stop.size() != pixels.size()) {
         throw std::runtime_error("unexpected native transfer output dimensions");
@@ -592,9 +805,8 @@ int batch_command(Arguments& args,std::ostream& out) {
     if(opt.workers>256)throw std::invalid_argument("workers limit 256");
     const auto path=args.text("--directions");
     std::ifstream direct;
-    std::unique_ptr<grite_run::VerifiedAsset> asset;
-    if(active_run) asset=std::make_unique<grite_run::VerifiedAsset>(active_run->assets.at("directions"));
-    else direct.open(path);
+    auto asset=input_asset("directions",path);
+    if(!asset) direct.open(path);
     std::istream& file=asset?asset->stream():direct;
     file.imbue(std::locale::classic());
     args.finish(); if (!file) throw std::invalid_argument("cannot open direction file");
@@ -609,15 +821,18 @@ int batch_command(Arguments& args,std::ostream& out) {
         directions.push_back(d);
     }
     if (!file.eof()) throw std::invalid_argument("direction file read failed");
-    if(asset) asset->verify();
-    const auto batch=trace_directions_batch(camera,directions,opt);
+    finish_asset("directions",asset.get());
+    const auto rays=ray_batches<CartesianTraceResult>("trace-batch",directions.size(),[&](std::size_t begin,std::size_t end){
+        if(!checkpoint)return trace_directions_batch(camera,directions,opt).rays;
+        return trace_directions_batch(camera,subset(directions,begin,end),opt).rays;
+    });
     header(out,"trace-batch"); out << ",\"observer\":"; camera_json(out,camera);
     out << ",\"workers\":" << opt.workers << ",\"rtol\":" << opt.trace.rtol << ",\"atol\":" << opt.trace.atol << ",\"lam_max\":" << opt.trace.lam_max << ",\"nfev_max\":" << opt.trace.nfev_max << ",\"rays\":[";
     bool ok=true;
-    for (std::size_t i=0;i<batch.rays.size();++i) {
+    for (std::size_t i=0;i<rays.size();++i) {
         if (i) out << ',';
-        const auto& ray=batch.rays[i];
-        const bool resolved=!ray.failure && (ray.ray_class=="captured" || (ray.ray_class=="escaped" && ray.theta && ray.phi && std::isfinite(*ray.theta) && std::isfinite(*ray.phi) && std::isfinite(ray.frequency) && ray.frequency>0));
+        const auto& ray=rays[i];
+        const bool resolved=resolved_trace(ray);
         ok=ok&&resolved;
         out << "{\"direction\":"; json_array(out,directions[i]); out << ",\"resolved\":" << (resolved?"true":"false") << ",\"ray_class\":"; json_string(out,ray.ray_class);
         out << ",\"frequency_ratio\":"; json_number(out,ray.frequency); out << ",\"sky_theta_rad\":"; json_number(out,ray.theta);
@@ -671,7 +886,7 @@ int render_image(std::string_view command,const Geometry& g,const TransferMedium
     for(int row=0; row<req.size; ++row)
         for(int col=0;col<req.size;++col)
             pixels.emplace_back((-half+(col+0.5)*step)/req.radius,(half-(row+0.5)*step)/req.radius);
-    const auto result=integrate_camera_batch(camera,pixels,medium,req.opt,req.workers);
+    const auto result=scalar_batches(command,camera,pixels,medium,req.opt,req.workers);
     if(result.intensity_nu.size()!=pixels.size() || result.optical_depth.size()!=pixels.size() || result.stop.size()!=pixels.size())
         throw std::runtime_error("unexpected native transfer dimensions");
     for(std::size_t i=0;i<pixels.size();++i)
@@ -718,13 +933,18 @@ int polarized_disc_command(Arguments& args,std::ostream& out){
     const auto camera=CartesianObserver::from_bl(1.,spin,radius,inclination*std::numbers::pi/180.,
         phi*std::numbers::pi/180.,0.,"static");
     const double step=fov/size,half=fov*.5;
-    std::vector<PolarizedDiscRay> rays(static_cast<size_t>(size)*size);
-    parallel_for(rays.size(),workers,[&](size_t i){
+    const auto rays=ray_batches<PolarizedDiscRay>("polarized-thin-disc",static_cast<size_t>(size)*size,
+        [&](std::size_t begin,std::size_t end){
+        std::vector<PolarizedDiscRay> batch(end-begin);
+        parallel_for(batch.size(),workers,[&](size_t local){
+        const size_t i=begin+local;
         const int row=static_cast<int>(i/size),col=static_cast<int>(i%size);
         const double x=(-half+(col+.5)*step)/radius,y=(half-(row+.5)*step)/radius;
         const double norm=std::hypot(1.,x,y);
-        try {rays[i]=polarized_thin_disc_ray(camera,{-1/norm,-y/norm,x/norm},disc,opt);}
+        try {batch[local]=polarized_thin_disc_ray(camera,{-1/norm,-y/norm,x/norm},disc,opt);}
         catch(const std::exception& e){throw std::runtime_error("thin-disc pixel ("+std::to_string(row)+","+std::to_string(col)+"): "+e.what());}
+        });
+        return batch;
     });
     header(out,"polarized-thin-disc");
     out<<",\"input\":{\"a\":"<<spin<<",\"r_out_m\":"<<r_out<<",\"camera_radius_m\":"<<radius
@@ -760,7 +980,11 @@ int render_polarized_image(std::string_view command,const Geometry& g,const Tran
     pixels.reserve(static_cast<std::size_t>(req.size)*req.size);
     for(int row=0;row<req.size;++row)for(int col=0;col<req.size;++col)
         pixels.emplace_back((-half+(col+.5)*step)/req.radius,(half-(row+.5)*step)/req.radius);
-    const auto result=integrate_polarized_camera_batch(camera,pixels,thermal_polarized_sampler(g,medium),opt,req.workers);
+    const auto sampler=thermal_polarized_sampler(g,medium);
+    const auto result=ray_batches<PolarizedRayResult>(command,pixels.size(),[&](std::size_t begin,std::size_t end){
+        if(!checkpoint)return integrate_polarized_camera_batch(camera,pixels,sampler,opt,req.workers);
+        return integrate_polarized_camera_batch(camera,subset(pixels,begin,end),sampler,opt,req.workers);
+    });
     header(out,command);
     out<<",\"input\":{\"mass_geom\":1,\"a_geom\":"<<g.a<<",\"charge_geom\":0,\"camera_radius_m\":"<<req.radius
        <<",\"theta_deg\":"<<req.theta_deg<<",\"phi_deg\":"<<req.phi_deg<<",\"fov_m\":"<<req.fov
@@ -829,9 +1053,8 @@ int analytic_image_command(Arguments& args,std::ostream& out,bool jet,bool polar
 int snapshot_command(Arguments& args,std::ostream& out,bool polarized=false) {
     const auto path=args.text("--snapshot");
     std::ifstream direct;
-    std::unique_ptr<grite_run::VerifiedAsset> asset;
-    if(active_run) asset=std::make_unique<grite_run::VerifiedAsset>(active_run->assets.at("snapshot"));
-    else direct.open(path);
+    auto asset=input_asset("snapshot",path);
+    if(!asset)direct.open(path);
     std::istream& f=asset?asset->stream():direct;
     f.imbue(std::locale::classic());
     if(!f) throw std::invalid_argument("cannot open snapshot");
@@ -862,7 +1085,7 @@ int snapshot_command(Arguments& args,std::ostream& out,bool polarized=false) {
     std::vector<double> data; data.reserve(count);
     for(std::size_t i=0;i<count;++i){const auto v=num();if(i%8<2&&v<0)throw std::invalid_argument("negative density/internal energy");data.push_back(v);}
     std::string extra;if(f>>extra || !f.eof())throw std::invalid_argument("unexpected trailing snapshot data");
-    if(asset) asset->verify();
+    finish_asset("snapshot",asset.get());
     grid.bind_owned(std::move(data));
     const double rh=args.number("--r-high",kDefaultRHigh),rl=args.number("--r-low",kDefaultRLow),
         sigma=args.number("--sigma-cut",kDefaultSigmaCut),ge=args.number("--gamma-electron",kGammaElectron),gp=args.number("--gamma-proton",kGammaProton);
@@ -906,12 +1129,17 @@ int main(int argc, char** argv) {
     try {
         std::optional<grite_run::RunFile> run;
         if (cmd == "run") {
-            if (argc != 3) throw std::invalid_argument("run expects exactly one file path");
+            if (argc < 3) throw std::invalid_argument("run expects a file path");
             run = grite_run::load(argv[2]);
             active_run = &*run;
             cmd = run->command;
+            Arguments extra(argc,argv,3);
+            checkpoint_options(extra,cmd);
+            extra.finish();
         }
         Arguments args = run ? Arguments(run->arguments) : Arguments(argc, argv);
+        if(!run)checkpoint_options(args,cmd);
+        if(checkpoint) checkpoint->arguments=args.values();
         if (cmd == "trace") return trace_command(args, std::cout);
         if (cmd == "polarized-coefficients") return polarized_coefficients_command(args,std::cout);
         if (cmd == "polarized-slab") return polarized_slab_command(args, std::cout);
@@ -928,6 +1156,9 @@ int main(int argc, char** argv) {
         if (cmd == "polarized-grmhd") return snapshot_command(args,std::cout,true);
         if (cmd == "grmhd") return snapshot_command(args,std::cout);
         throw std::invalid_argument("unknown command");
+    } catch (const grite_checkpoint::Incomplete& exc) {
+        std::cerr << "GRITE " << exc.what() << '\n';
+        return 4;
     } catch (const std::invalid_argument& exc) {
         std::cerr << "GRITE input error: " << exc.what() << '\n';
         return 2;

@@ -6,6 +6,7 @@
 #include <memory>
 #include <ostream>
 #include <string>
+#include <string_view>
 
 namespace grite_run {
 struct Asset {
@@ -21,6 +22,8 @@ struct RunFile {
 };
 RunFile load(const std::filesystem::path& path);
 void write_provenance(std::ostream& out, const RunFile& run);
+std::string sha256(std::string_view bytes);
+std::string sha256_file(const std::filesystem::path& path);
 
 // Hash the exact bytes consumed by the native text reader, not a separate
 // earlier open of the file. Validate before invoking any physics solver.
@@ -31,7 +34,7 @@ public:
     VerifiedAsset(const VerifiedAsset&) = delete;
     VerifiedAsset& operator=(const VerifiedAsset&) = delete;
     std::istream& stream();
-    void verify();
+    std::string verify(); // Empty expected digest is allowed for direct checkpoint input.
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
