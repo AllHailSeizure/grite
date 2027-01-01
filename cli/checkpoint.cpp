@@ -290,6 +290,14 @@ void execute(const Request& request,std::string_view command,std::size_t count,
     for(const auto& entry:fs::directory_iterator(dir)){
         auto name=entry.path().filename().string();
         if(name==".lock"||name=="manifest.dat")continue;
+        // POSIX publication can be interrupted after linking the committed
+        // manifest but before removing its pending name. At this point the
+        // committed manifest has already been matched exactly; the pending
+        // name never contributes to what is considered committed.
+        if(name=="manifest.dat.pending"){
+            regular_exists(entry.path());
+            continue;
+        }
         if(name.ends_with(".pending")){
             name.resize(name.size()-8);
             if(!names.contains(name))bad("unexpected pending file");

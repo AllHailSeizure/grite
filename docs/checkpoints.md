@@ -85,7 +85,9 @@ is written to a .pending file in the same directory, flushed, then published
 without replacing an existing immutable batch. On POSIX publication uses a
 same-filesystem hard link plus directory sync; on Windows it uses a
 non-replacing, write-through move after flushing. Leftover pending bytes
-never count as completed. The manifest is published the same way.
+never count as completed. The manifest is published the same way; if its
+committed name is valid, a leftover pending name is harmless (but a pending
+manifest by itself never permits resume).
 
 Use a filesystem that supports these atomic/flush/locking operations
 (e.g., local NTFS/ext4). For other mounted filesystems verify semantics

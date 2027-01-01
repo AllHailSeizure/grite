@@ -71,6 +71,10 @@ foreach(sub 1 2)
         --checkpoint-validation-plan "${plan}" --checkpoint-mode resume)
     file(REMOVE_RECURSE "${restored}/batch-4-6.dat.pending")
     file(WRITE "${restored}/batch-4-6.dat.pending" "truncated")
+    # POSIX link publication can leave both names (including for the manifest)
+    # if the process dies between link/sync and unlink. Never count a pending
+    # manifest itself, but accept coexistence with a verified committed one.
+    configure_file("${restored}/manifest.dat" "${restored}/manifest.dat.pending" COPYONLY)
     ck_run(0 resumed ${opts} --checkpoint-dir "${restored}" --checkpoint-batch-rays 2 --checkpoint-validation-plan "${plan}" --checkpoint-mode resume)
     if(NOT direct STREQUAL resumed)
         message(FATAL_ERROR "resumed native Gold control ${sub} differs from uninterrupted")
@@ -98,6 +102,10 @@ ck_reject("manifest mismatch" ${opts} --checkpoint-dir "${restored}"
     --checkpoint-batch-rays 3 --checkpoint-validation-plan "${plan}" --checkpoint-mode resume)
 ck_reject("empty checkpoint directory" ${opts} --checkpoint-dir "${restored}" --checkpoint-batch-rays 2 --checkpoint-validation-plan "${plan}")
 ck_reject("unsupported" trace --r 10 --checkpoint-dir "${ckroot}/unused")
+file(MAKE_DIRECTORY "${ckroot}/only pending manifest")
+configure_file("${restored}/manifest.dat" "${ckroot}/only pending manifest/manifest.dat.pending" COPYONLY)
+ck_reject("missing checkpoint manifest" ${opts} --checkpoint-dir "${ckroot}/only pending manifest"
+    --checkpoint-batch-rays 2 --checkpoint-validation-plan "${plan}" --checkpoint-mode resume)
 # Recompute a valid payload checksum after swapping an index: structure must be
 # checked as well as the digest, not just trusted because the hash matches.
 file(READ "${restored}/batch-0-2.dat" original_batch)
