@@ -25,16 +25,16 @@ jobs:
       IPOLE_REVISION: 7f7a482cf91125aeeeb9c431485bba680e8941d7
       DUMP_SHA256: c2d1dfdc8c92320ec77d22953f55c2b5d71b685496f5199c73a1280f20a0d537
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: AFD-Illinois/ipole
           ref: 7f7a482cf91125aeeeb9c431485bba680e8941d7
           path: build/ipole
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Build reference tools
@@ -82,7 +82,7 @@ jobs:
           sha256sum build/ipole/ipole > "$out/sane-binary.sha256"
           ./build/ipole/ipole --dump="$PWD/build/sane.h5" --outfile="$out/sane.h5" --nx=160 --ny=160 --nx_min=160 --ny_min=160 --rcam=10000 --thetacam=163 --phicam=0 --fovx_dsource=160 --fovy_dsource=160 --dsource=16900000 --freqcgs=230e9 --MBH=6.2e9 --M_unit=1.672e26 --trat_small=3 --trat_large=3 --sigma_cut=1 --sigma_cut_high=-1 --eps=.01 --maxnstep=50000 --xoff=.01 --yoff=0 --counterjet=0 --qu_conv=0 --emission_type=4 2>&1 | tee "$out/sane-run.log"
           python validation/polarized_benchmark/summarize_ipole.py "$out/sane.h5" --source sane
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: m2-polarized-ipole-reference
