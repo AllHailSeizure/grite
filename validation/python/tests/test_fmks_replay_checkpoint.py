@@ -145,3 +145,87 @@ with t.journal(root).open(resume=False) as j:
             j.append(ray(i))
     assert [file_sha(saved/f"ray-{i:06d}.json") for i in range(len(TASKS))]==[
         file_sha(direct/f"ray-{i:06d}.json") for i in range(len(TASKS))]
+
+
+@pytest.mark.parametrize("flags",[("--full128",),
+    ("--full128","--checkpoint-dir","journal"),
+    ("--full128","--limit-rays","1"),
+    ("--full16","--full128","--checkpoint-dir","journal","--limit-rays","1")])
+def test_full128_requires_explicit_bounded_checkpoint(tmp_path,monkeypatch,flags):
+    import replay_fmks_adaptive_rays as replay
+    # A nonexistent input proves argument rejection occurs before any snapshot read.
+    monkeypatch.setattr(sys,"argv",["replay",str(tmp_path/"absent"),str(tmp_path/"report"),*flags])
+    with pytest.raises(SystemExit) as exc:
+        replay.main()
+    assert exc.value.code==2
+
+
+def test_full128_manifest_and_bounded_resume(tmp_path,monkeypatch):
+    import json
+    import numpy as np
+    from types import SimpleNamespace
+    import replay_fmks_adaptive_rays as replay
+    from fmks_replay_checkpoint import read_sealed
+
+    # Exercise the actual CLI orchestration, camera grid, manifest, journal,
+    # and bounded resume with ONLY manufactured ray results. No M87 bytes,
+    # native transfer call, observational likelihood or physical validation.
+    snapshot=tmp_path/"synthetic.h5"
+    snapshot.write_bytes(b"test-only snapshot identity")
+    fake_native=tmp_path/"test-native.bin"
+    fake_native.write_bytes(b"test-only native identity")
+    dump=SimpleNamespace(coords=SimpleNamespace(a=.9375),primitives=np.ones(1))
+    monkeypatch.setattr(replay,"SHA256",file_sha(snapshot))
+    monkeypatch.setattr(replay,"native_module",lambda:SimpleNamespace(
+        __file__=str(fake_native),_diagnostic_adaptive_ray=None))
+    monkeypatch.setattr(replay,"read_dump",lambda path:dump)
+    monkeypatch.setattr(replay,"GrmhdPlasma",lambda *a,**kw:None)
+    monkeypatch.setattr(replay,"GrmhdMedium",lambda *a,**kw:None)
+    monkeypatch.setattr(replay,"native_medium",lambda medium:None)
+    monkeypatch.setattr(replay,"version",lambda name:"test-only-"+name)
+    calls=[]
+    def fake_run(task):
+        _,_,_,_,xs,ys,controls,_=replay.WORK
+        assert xs.shape==ys.shape==(128,128)
+        assert controls==replay.COARSE_FINE==tuple(PAIRS)
+        calls.append(task)
+        value=ray(0)
+        value.update(row=task[0],col=task[1])
+        return value
+    monkeypatch.setattr(replay,"run",fake_run)
+    output=tmp_path/"report.json"
+    root=tmp_path/"journal"
+    def invoke(directory,limit,resume=False):
+        args=["replay",str(snapshot),str(output),"--full128","--checkpoint-dir",str(directory),"--limit-rays",str(limit)]
+        if resume:
+            args.append("--resume")
+        monkeypatch.setattr(sys,"argv",args)
+        with pytest.raises(SystemExit) as exc:
+            replay.main()
+        assert exc.value.code==4
+        result=json.loads(output.read_text())
+        assert result["n"]==128 and result["complete"] is False
+        assert "source_L1_relative" not in result and "tau_L1_relative" not in result
+        return result
+    first=invoke(root,2)
+    assert first["committed_count"]==2 and calls==[(0,0),(0,1)]
+    identity=read_sealed(root/"manifest.json")
+    assert identity["n"]==128
+    assert identity["tasks"]==[[i,j] for i in range(128) for j in range(128)]
+    assert identity["controls"]==[list(c) for c in PAIRS]
+    assert identity["snapshot_sha"]==file_sha(snapshot)
+    assert identity["native_sha"]==file_sha(fake_native)
+    previous={p.name:file_sha(p) for p in root.glob("ray-*.json")}
+    saved=tmp_path/"fresh"
+    shutil.copytree(root,saved)
+    result=invoke(saved,127,True)
+    assert result["committed_count"]==129
+    assert calls==[(i//128,i%128) for i in range(129)]
+    assert [(r["row"],r["col"]) for r in result["rays"]]==calls
+    assert all(len(r["results"])==2 for r in result["rays"])
+    assert {name:file_sha(saved/name) for name in previous}==previous
+    # Identity binding rejects accidentally resuming this grid as full16.
+    monkeypatch.setattr(sys,"argv",["replay",str(snapshot),str(output),"--full16","--checkpoint-dir",str(saved),"--resume","--limit-rays","1"])
+    with pytest.raises(ValueError,match="manifest mismatch"):
+        replay.main()
+    assert len(calls)==129

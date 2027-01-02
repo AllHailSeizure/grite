@@ -102,13 +102,18 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("snapshot",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--full16",action="store_true")
+    grid = parser.add_mutually_exclusive_group()
+    grid.add_argument("--full16",action="store_true")
+    grid.add_argument("--full128",action="store_true",
+                      help="fixed MAD 05500 uniform 128-grid; requires a bounded checkpoint invocation")
     parser.add_argument("--workers",type=int,default=1)
     parser.add_argument("--checkpoint-dir",type=Path)
     parser.add_argument("--resume",action="store_true")
     parser.add_argument("--limit-rays",type=int,
                         help="stop after this many new committed rays (checkpoint mode only)")
     args=parser.parse_args()
+    if args.full128 and (args.checkpoint_dir is None or args.limit_rays is None):
+        parser.error("--full128 requires --checkpoint-dir and --limit-rays")
     if (args.resume or args.limit_rays is not None) and args.checkpoint_dir is None:
         parser.error("--resume and --limit-rays require --checkpoint-dir")
     if args.limit_rays is not None and args.limit_rays < 1:
@@ -138,9 +143,10 @@ def main():
         sigma_cut=1.,gamma_proton=5./3,gamma_electron=4./3))
     nm=native_medium(medium)
     observer=far_field_observer(g,1000.,163.,model="static")
-    n=16 if args.full16 else 64
-    controls=COARSE_FINE if args.full16 else SELECTED_CONTROLS
-    tasks=[(i,j) for i in range(n) for j in range(n)] if args.full16 else SELECTED
+    full_grid=args.full16 or args.full128
+    n=128 if args.full128 else 16 if args.full16 else 64
+    controls=COARSE_FINE if full_grid else SELECTED_CONTROLS
+    tasks=[(i,j) for i in range(n) for j in range(n)] if full_grid else SELECTED
     xs,ys,*_=impact_parameter_grid(n,24.,1000.)
     rg=gravitational_radius_cm_from_msun(6.5e9)
     WORK=(native,nm,g,observer,xs,ys,controls,rg)
@@ -185,7 +191,7 @@ def main():
                 write_report(args.output,report,atomic=True)
                 raise SystemExit(4)
     report["failed_count"]=sum(any("error" in q for q in r["results"]) for r in report["rays"])
-    if args.full16 and not report["failed_count"]:
+    if full_grid and not report["failed_count"]:
         for field in ("source","tau"):
             a,b=(np.array([r["results"][j][field] for r in report["rays"]]) for j in (0,1))
             report[field+"_L1_relative"]=float(np.sum(abs(a-b))/max(np.sum(abs(b)),1e-300))

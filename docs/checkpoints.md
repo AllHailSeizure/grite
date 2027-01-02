@@ -178,14 +178,21 @@ python validation/tools/replay_fmks_adaptive_rays.py SNAPSHOT REPORT.json \
 
 Choose a **new** directory on a verified local filesystem with hard-link
 support. The optional limit stops after N newly committed rays (exit 4 if
-incomplete); omit it to finish. Preserve the same build, Python executable
+incomplete); omit it to finish the selected or full16 replay. An explicit
+`--full128` selects all 16,384 row-major pixels on the same pinned MAD
+05500 camera/plasma recipe, with the same two complete numerical controls
+as full16. It requires both a checkpoint directory and a positive
+`--limit-rays` on every invocation; it is not a production render mode.
+`--full16` and `--full128` are mutually exclusive, and their manifest
+identities differ. Qualify the storage, immutable inputs, and restart
+before any costly full-grid work. Preserve the same build, Python executable
 and dependency environment, controls, worker count, and exact snapshot
 bytes. The manifest binds those identifiers and reference/runner source
 hashes; dependency versions alone do not certify identical external
 shared-library binaries. Each immutable record contains the complete
 ordered controls for one ray, with a canonical JSON checksum and manifest
 identity. No incomplete or rejected ray is counted as committed. Only a
-complete full16 result calculates the existing whole-image comparison
+complete full16 or full128 result calculates the existing whole-image comparison
 metrics; a rejection is retained in REPORT.json and a valid prefix remains
 resumable. Do not reuse REPORT.json if it must retain earlier failure
 evidence. The journal, not the mutable report, is authoritative.
