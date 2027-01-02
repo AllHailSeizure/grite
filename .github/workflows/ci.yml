@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: Install only reference development requirements
@@ -42,7 +42,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Build native-only library and executable
@@ -89,21 +89,30 @@ jobs:
             cd build/packages
             cmake -E sha256sum "$package" > "$package.sha256"
           )
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: grite-native-${{ matrix.os }}
           path: build/packages/*
           if-no-files-found: error
+      - uses: actions/download-artifact@v7
+        with:
+          name: grite-native-${{ matrix.os }}
+          path: build/downloaded
+      - name: Verify the CI artifact round trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          diff -r build/packages build/downloaded
 
   geometry_parity:
     name: Optional NumPy/SciPy engine and native parity
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: Install optional parity requirements

@@ -29,7 +29,7 @@ jobs:
       actions: read
       checks: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -59,7 +59,7 @@ jobs:
           gh run watch "$run_id" --exit-status --interval 15
           gh run download "$run_id" --pattern 'grite-native-*' --dir artifacts
           python scripts/verify_release_artifacts.py artifacts "$GITHUB_SHA" "$run_id"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: verified-release-assets
           path: artifacts/*/*
@@ -72,11 +72,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: verified-release-assets
           path: assets
