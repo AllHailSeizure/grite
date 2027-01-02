@@ -124,3 +124,41 @@ def test_fixed_actual_camera_launch_guard_across_selected_and_full16_grid():
             assert info["normalized_null_residual"]<=256*np.finfo(float).eps
             assert info["static_frequency_error"]<=256*np.finfo(float).eps
             assert info["inward_radial_ratio"]>64*np.finfo(float).eps
+
+
+
+def test_native_paired_ray_checkpoint_replay(tmp_path):
+    # Actual opt-in native results must satisfy the journal schema, including
+    # all interval/counter fields. No downloaded snapshot is needed.
+    import shutil
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parents[2] / "tools"))
+    from fmks_replay_checkpoint import Journal
+    controls=[(1e-8,.1,1e-7,.1),(5e-9,.05,1e-8,.05)]
+    tasks=[(0,0),(0,1)]
+    manifest={"schema":1,"scope":"manufactured native paired-ray control"}
+
+    def record(index):
+        m=medium(vacuum=index==0)
+        results=[]
+        for tol,width,rtol,step in controls:
+            q=native._diagnostic_adaptive_ray(
+                m,radial_launch(),R_STOP,R_OBS,RG,NU,tol,width,rtol,1e-11,1e-13,step)
+            # Timing is deliberately excluded from the independent equality.
+            q.update(root_tol=tol,max_panel=width,rtol=rtol,max_ode_step=step,elapsed=0.)
+            results.append(q)
+        return dict(row=0,col=index,results=results)
+
+    expected=[record(i) for i in range(2)]
+    root=tmp_path/"native"
+    with Journal(root,manifest,tasks,controls).open(resume=False) as j:
+        j.append(record(0))
+    fresh=tmp_path/"native-restored"
+    shutil.copytree(root,fresh)
+    with Journal(fresh,manifest,tasks,controls).open(resume=True) as j:
+        assert j.rays==expected[:1]
+        j.append(record(1))
+        assert j.rays==expected
+    assert expected[0]["results"][0]["source"]==0.
+    assert expected[1]["results"][0]["source"]>0.
