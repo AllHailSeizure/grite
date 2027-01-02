@@ -235,8 +235,8 @@ class ParabolicJetMedium:
     kappa: float = 3.5
 
     def __post_init__(self) -> None:
-        if not math.isfinite(self.kappa) or self.kappa <= 3.0:
-            raise ValueError("non-thermal jet kappa must be finite and greater than 3")
+        if not math.isfinite(self.kappa) or not 3.0 < self.kappa <= 7.0:
+            raise ValueError("non-thermal jet kappa must be finite with 3 < kappa <= 7")
         object.__setattr__(self, "_emission", KappaSynchrotronEmission(self.plasma.geometry, self.kappa))
 
     @property
@@ -279,8 +279,8 @@ class JetRenderConfig:
         if min(self.freq_hz, self.fov_m, self.mass_msun, self.distance_pc, self.tau_cut,
                self.rtol, self.atol) <= 0.0:
             raise ValueError("radio frequency, FOV, physical scale and tolerances must be positive")
-        if self.kappa <= 3.0:
-            raise ValueError("non-thermal jet kappa must be greater than 3")
+        if not 3.0 < self.kappa <= 7.0:
+            raise ValueError("non-thermal jet kappa must satisfy 3 < kappa <= 7")
         if self.camera_radius < 100.0 or self.camera_radius <= self.plasma.r_max:
             raise ValueError("jet camera must be in the far field outside the emitting volume")
         if not 0.0 < self.inclination_deg < 180.0:

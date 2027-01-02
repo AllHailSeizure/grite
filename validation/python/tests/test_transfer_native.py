@@ -137,81 +137,25 @@ def test_native_kappa_synchrotron_matches_python_reference(kappa, nu_hz, sine):
     assert cpp_alpha(nu_hz, 1.0e5, 20.0, 30.0, sine, kappa) == pytest.approx(a_py, rel=1.0e-10)
 
 
-@pytest.mark.parametrize("nu_hz", [4.3e10, 8.6e10, NU_230GHZ_HZ])
-@pytest.mark.parametrize("sine", [0.2, 0.5, 0.9])
-def test_native_kappa_twenty_small_width_matches_python_reference(nu_hz, sine):
+# Native high-kappa numerical arithmetic is retained in C++ internal
+# reference tests. Public cross-backend parity now verifies rejection, not
+# the physically unsupported extrapolated coefficients.
+@pytest.mark.parametrize("kappa", [np.nextafter(7., np.inf), 7.5, 20., 100., 150., 200., 500., 1000., 10000.])
+@pytest.mark.parametrize("density", [1.e5, 0.])
+def test_native_and_python_reject_unsupported_finite_kappa(kappa, density):
     from grite_reference.ks._native import (
         kappa_synchrotron_absorptivity as cpp_alpha,
         kappa_synchrotron_emissivity as cpp_j,
     )
-
-    kappa = 20.0
-    kappa_width = 0.0445
-    j_py = kappa_synchrotron_emissivity(
-        nu_hz, 1.0e5, 20.0, 30.0, sine, kappa, kappa_width
-    )
-    a_py = kappa_synchrotron_absorptivity(
-        nu_hz, 1.0e5, 20.0, 30.0, sine, kappa, kappa_width
-    )
-    assert cpp_j(nu_hz, 1.0e5, 20.0, 30.0, sine, kappa, kappa_width) == pytest.approx(
-        j_py, rel=1.0e-10
-    )
-    assert cpp_alpha(nu_hz, 1.0e5, 20.0, 30.0, sine, kappa, kappa_width) == pytest.approx(
-        a_py, rel=1.0e-10
-    )
+    args = (NU_230GHZ_HZ, density, 20., 30., .7, float(kappa), 20.)
+    for evaluate in (cpp_j, cpp_alpha, kappa_synchrotron_emissivity, kappa_synchrotron_absorptivity):
+        with pytest.raises(ValueError, match="unsupported finite kappa fit domain"):
+            evaluate(*args)
 
 
-def test_native_kappa_hundred_wide_width_matches_python_reference():
-    from math import isfinite
-
-    from grite_reference.ks._native import (
-        kappa_synchrotron_absorptivity as cpp_alpha,
-        kappa_synchrotron_emissivity as cpp_j,
-    )
-
-    kappa = 100.0
-    kappa_width = 20.0
-    sine = 0.7
-    j_py = kappa_synchrotron_emissivity(
-        NU_230GHZ_HZ, 1.0e5, 20.0, 30.0, sine, kappa, kappa_width
-    )
-    a_py = kappa_synchrotron_absorptivity(
-        NU_230GHZ_HZ, 1.0e5, 20.0, 30.0, sine, kappa, kappa_width
-    )
-    a_cpp = cpp_alpha(NU_230GHZ_HZ, 1.0e5, 20.0, 30.0, sine, kappa, kappa_width)
-    assert isfinite(a_py) and a_py > 0.0
-    assert a_py == pytest.approx(4.194073129919411e-14, rel=1.0e-10)
-    assert isfinite(a_cpp) and a_cpp > 0.0
-    assert cpp_j(NU_230GHZ_HZ, 1.0e5, 20.0, 30.0, sine, kappa, kappa_width) == pytest.approx(
-        j_py, rel=1.0e-10
-    )
-    assert a_cpp == pytest.approx(a_py, rel=1.0e-10)
-
-
-@pytest.mark.parametrize("kappa", [150.0, 200.0])
-@pytest.mark.parametrize("nu_hz", [4.3e10, 8.6e10, NU_230GHZ_HZ])
-def test_native_kappa_overflowing_asymptotes_match_reference(kappa, nu_hz):
-    from grite_reference.ks._native import (
-        kappa_synchrotron_absorptivity as cpp_alpha,
-        kappa_synchrotron_emissivity as cpp_j,
-    )
-
-    args = (nu_hz, 1.0e5, 20.0, 30.0, 0.7, kappa, 20.0)
-    j_py = kappa_synchrotron_emissivity(*args)
-    a_py = kappa_synchrotron_absorptivity(*args)
-    assert j_py > 0.0 and a_py > 0.0
-    assert cpp_j(*args) == pytest.approx(j_py, rel=1.0e-10, abs=0.0)
-    assert cpp_alpha(*args) == pytest.approx(a_py, rel=1.0e-10, abs=0.0)
-
-
-@pytest.mark.parametrize(
-    "kappa,width",
-    [(500.0, 0.02), (1000.0, 0.01), (10000.0, 0.1), (20.0, 1.0e16), (3.5, 1.0e160)],
-)
-def test_native_kappa_incomplete_beta_matches_reference(kappa, width):
+def test_native_kappa_incomplete_beta_in_domain_matches_reference():
     from grite_reference.ks._native import kappa_synchrotron_absorptivity as cpp_alpha
-
-    args = (NU_230GHZ_HZ, 1.0e5, 20.0, 30.0, 0.7, kappa, width)
+    args = (NU_230GHZ_HZ, 1.e5, 20., 30., .7, 3.5, 1.e160)
     expected = kappa_synchrotron_absorptivity(*args)
     assert expected > 0.0
     assert cpp_alpha(*args) == pytest.approx(expected, rel=1.0e-10, abs=0.0)
@@ -219,7 +163,6 @@ def test_native_kappa_incomplete_beta_matches_reference(kappa, width):
 
 def test_native_kappa_rejects_invalid_values():
     from grite_reference.ks._native import kappa_synchrotron_emissivity as cpp_j
-
     with pytest.raises(ValueError, match="kappa must be greater than 3"):
         cpp_j(NU_230GHZ_HZ, 1.0e5, 20.0, 30.0, 0.7, 3.0)
 

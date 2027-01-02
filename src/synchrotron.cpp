@@ -1,4 +1,5 @@
 #include "simularity/synchrotron.hpp"
+#include "kappa_fit_detail.hpp"
 
 #include "simularity/transfer_units.hpp"
 #include "simularity/thermal_table.hpp"
@@ -423,7 +424,10 @@ void require_kappa(double kappa) {
         return;
     }
     if (!std::isfinite(kappa) || kappa <= 3.0) {
-        throw std::invalid_argument("kappa must be greater than 3");
+        throw std::invalid_argument("kappa must be greater than 3 (or explicit positive infinity)");
+    }
+    if (kappa > 7.0) {
+        throw std::invalid_argument("unsupported finite kappa fit domain: require 3 < kappa <= 7");
     }
 }
 
@@ -597,6 +601,23 @@ double kappa_synchrotron_emissivity(
     if (std::isinf(kappa)) {
         return thermal_synchrotron_emissivity(nu_hz, n_e, theta_e, b_gauss, sin_theta_b);
     }
+    return detail::finite_kappa_fit_emissivity(
+        nu_hz, n_e, theta_e, b_gauss, sin_theta_b, kappa, kappa_width
+    );
+}
+
+double detail::finite_kappa_fit_emissivity(
+    double nu_hz,
+    double n_e,
+    double theta_e,
+    double b_gauss,
+    double sin_theta_b,
+    double kappa,
+    double kappa_width
+) {
+    if (!std::isfinite(kappa) || kappa <= 3.0) {
+        throw std::invalid_argument("finite kappa fit arithmetic requires kappa > 3");
+    }
     require_finite_values({nu_hz, n_e, theta_e, b_gauss, sin_theta_b}, "synchrotron parameters must be finite");
     const double width = resolved_kappa_width(theta_e, kappa_width);
     if (nu_hz <= 0.0 || n_e <= 0.0 || width <= 0.0 || b_gauss <= 0.0) {
@@ -627,6 +648,23 @@ double kappa_synchrotron_absorptivity(
     require_kappa(kappa);
     if (std::isinf(kappa)) {
         return thermal_synchrotron_absorptivity(nu_hz, n_e, theta_e, b_gauss, sin_theta_b);
+    }
+    return detail::finite_kappa_fit_absorptivity(
+        nu_hz, n_e, theta_e, b_gauss, sin_theta_b, kappa, kappa_width
+    );
+}
+
+double detail::finite_kappa_fit_absorptivity(
+    double nu_hz,
+    double n_e,
+    double theta_e,
+    double b_gauss,
+    double sin_theta_b,
+    double kappa,
+    double kappa_width
+) {
+    if (!std::isfinite(kappa) || kappa <= 3.0) {
+        throw std::invalid_argument("finite kappa fit arithmetic requires kappa > 3");
     }
     require_finite_values({nu_hz, n_e, theta_e, b_gauss, sin_theta_b}, "synchrotron parameters must be finite");
     const double width = resolved_kappa_width(theta_e, kappa_width);
@@ -659,6 +697,7 @@ KappaSynchrotronEmission::KappaSynchrotronEmission(
 TransferCoefficients KappaSynchrotronEmission::coefficients(
     const FluidState& fluid, const Vec4& k_cov, double nu_hz
 ) const {
+    require_kappa(kappa);
     if (fluid.n_e <= 0.0 || nu_hz <= 0.0) {
         return TransferCoefficients{0.0, 0.0};
     }

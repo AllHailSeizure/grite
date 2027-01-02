@@ -215,6 +215,15 @@ string(JSON val GET "${jet}" intensity_nu 1)
 if(NOT n EQUAL 16 OR NOT val GREATER 0)
     message(FATAL_ERROR "jet nonzero image fixture failed")
 endif()
+# Out-of-fit finite kappa rejects before rendering even the smallest image.
+foreach(bad_kappa 7.000000000000001 20 100 500)
+    execute_process(COMMAND "${GRITE_EXE}" jet --size 1 --r-g-cm 1e14 --nu-hz 2.3e11
+        --camera-radius-m 100 --fov-m 40 --r-max 50 --a 0.5 --theta-deg 70 --kappa "${bad_kappa}"
+        RESULT_VARIABLE status OUTPUT_VARIABLE partial ERROR_VARIABLE error)
+    if(NOT status EQUAL 2 OR NOT partial STREQUAL "" OR NOT error MATCHES "unsupported finite kappa fit domain")
+        message(FATAL_ERROR "unsupported finite kappa must reject without a partial image: ${status} ${partial} ${error}")
+    endif()
+endforeach()
 set(snapshot "${CMAKE_CURRENT_BINARY_DIR}/grite_cli_snapshot.txt")
 file(WRITE "${snapshot}" "GRITE-SNAPSHOT-1\nmks 0.5 0.3 0 0.82 14 0.5\n6200000000 1.672e26\n2 2 2\n0.4054651081081644 0 0\n1.295133582722913 0.5 3.141592653589793\n1.5 20 1.3333333333333333\n")
 foreach(i RANGE 1 8)

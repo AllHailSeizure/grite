@@ -39,6 +39,8 @@ double thermal_synchrotron_emissivity(
 double thermal_synchrotron_absorptivity(
     double nu_hz, double n_e, double theta_e, double b_gauss, double sin_theta_b
 );
+// Finite kappa must satisfy 3 < kappa <= 7 (Pandya et al. 2016 fit).
+// Explicit +infinity selects thermal; no finite thermal convergence claim.
 double kappa_synchrotron_emissivity(
     double nu_hz,
     double n_e,

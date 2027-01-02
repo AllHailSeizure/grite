@@ -4,6 +4,7 @@
 #include "simularity/gold2020.hpp"
 #include "simularity/riaf.hpp"
 #include "simularity/synchrotron.hpp"
+#include "../src/kappa_fit_detail.hpp"
 #include "simularity/transfer.hpp"
 
 #include <algorithm>
@@ -290,9 +291,49 @@ int main() {
             rejected = true;
         }
         check(rejected, "kappa <= 3 is rejected");
+        // The published fit is supported only for 3 < kappa <= 7.
+        // Reject the immediately adjacent binary64 value and large finite
+        // extrapolations, including otherwise-vacuum inputs.
+        for (double kappa : {std::nextafter(7.0, std::numeric_limits<double>::infinity()),
+                            7.5, 20.0, 100.0, 500.0, 10000.0}) {
+            for (double density : {n_e, 0.0}) {
+                rejected = false;
+                try { (void)kappa_synchrotron_emissivity(2.3e11, density, theta_e, b_gauss, sine, kappa); }
+                catch (const std::invalid_argument& e) {
+                    rejected = std::string(e.what()).find("unsupported finite kappa fit domain") != std::string::npos;
+                }
+                check(rejected, "public emissivity rejects unsupported finite kappa");
+                rejected = false;
+                try { (void)kappa_synchrotron_absorptivity(2.3e11, density, theta_e, b_gauss, sine, kappa); }
+                catch (const std::invalid_argument& e) {
+                    rejected = std::string(e.what()).find("unsupported finite kappa fit domain") != std::string::npos;
+                }
+                check(rejected, "public absorptivity rejects unsupported finite kappa");
+            }
+            rejected = false;
+            try { (void)KappaSynchrotronEmission(Geometry{1.0, 0.0, 0.0}, kappa); }
+            catch (const std::invalid_argument&) { rejected = true; }
+            check(rejected, "emission model rejects unsupported finite kappa");
+        }
+        KappaSynchrotronEmission mutated(Geometry{1.0, 0.0, 0.0}, 3.5);
+        mutated.kappa = 100.0;
+        rejected = false;
+        try { (void)mutated.coefficients(FluidState{}, Vec4{}, 2.3e11); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        check(rejected, "mutated invalid kappa cannot silently return vacuum");
+        for (double kappa : {std::nextafter(3.0, 4.0), 3.5, 7.0}) {
+            check(kappa_synchrotron_emissivity(2.3e11, n_e, theta_e, b_gauss, sine, kappa) ==
+                detail::finite_kappa_fit_emissivity(2.3e11, n_e, theta_e, b_gauss, sine, kappa, theta_e),
+                "admitted emissivity retains exact arithmetic");
+            check(kappa_synchrotron_absorptivity(2.3e11, n_e, theta_e, b_gauss, sine, kappa) ==
+                detail::finite_kappa_fit_absorptivity(2.3e11, n_e, theta_e, b_gauss, sine, kappa, theta_e),
+                "admitted absorptivity retains exact arithmetic");
+        }
+        // Retain the original independent high-kappa numerical stress tests
+        // against PRIVATE fit arithmetic, not the public physical model.
         const double kappa_small_width = 20.0;
         const double width_small = 0.0445;
-        const double alpha_small = kappa_synchrotron_absorptivity(
+        const double alpha_small = detail::finite_kappa_fit_absorptivity(
             2.3e11, n_e, theta_e, b_gauss, sine, kappa_small_width, width_small
         );
         check(alpha_small > 0.0, "kappa=20 width=0.0445 absorptivity is positive");
@@ -310,7 +351,7 @@ int main() {
         );
         const double kappa_wide = 100.0;
         const double width_wide = 20.0;
-        const double alpha_wide = kappa_synchrotron_absorptivity(
+        const double alpha_wide = detail::finite_kappa_fit_absorptivity(
             2.3e11, n_e, theta_e, b_gauss, sine, kappa_wide, width_wide
         );
         check(alpha_wide > 0.0, "kappa=100 width=20 absorptivity is positive");
@@ -332,22 +373,22 @@ int main() {
         const double j_refs[] = {1.814851781245665e-65, 3.149118718203671e-69, 4.821383276008397e-75};
         const double a_refs[] = {7.709428198668819e-13, 2.401905737849711e-13, 4.534396385678486e-14};
         for (int i = 0; i < 3; ++i) {
-            const double j = kappa_synchrotron_emissivity(
+            const double j = detail::finite_kappa_fit_emissivity(
                 frequencies[i], n_e, theta_e, b_gauss, sine, 150.0, 20.0
             );
-            const double alpha = kappa_synchrotron_absorptivity(
+            const double alpha = detail::finite_kappa_fit_absorptivity(
                 frequencies[i], n_e, theta_e, b_gauss, sine, 150.0, 20.0
             );
             check_rel(j / j_refs[i], 1.0, 1.0e-10, "log-bridged kappa=150 emissivity");
             check_rel(alpha / a_refs[i], 1.0, 1.0e-10, "log-bridged kappa=150 absorptivity");
         }
         check_rel(
-            kappa_synchrotron_emissivity(2.3e11, n_e, theta_e, b_gauss, sine, 200.0, 20.0)
+            detail::finite_kappa_fit_emissivity(2.3e11, n_e, theta_e, b_gauss, sine, 200.0, 20.0)
                 / 1.181087148668738e-114,
             1.0, 1.0e-10, "log-Gamma kappa=200 emissivity"
         );
         check_rel(
-            kappa_synchrotron_absorptivity(2.3e11, n_e, theta_e, b_gauss, sine, 200.0, 20.0)
+            detail::finite_kappa_fit_absorptivity(2.3e11, n_e, theta_e, b_gauss, sine, 200.0, 20.0)
                 / 4.679499298301270e-14,
             1.0, 1.0e-10, "log-bridged kappa=200 absorptivity"
         );
@@ -367,7 +408,7 @@ int main() {
         };
         for (const auto& edge : edge_cases) {
             check_rel(
-                kappa_synchrotron_absorptivity(2.3e11, n_e, theta_e, b_gauss, sine, edge.kappa, edge.width)
+                detail::finite_kappa_fit_absorptivity(2.3e11, n_e, theta_e, b_gauss, sine, edge.kappa, edge.width)
                     / edge.alpha,
                 1.0, 1.0e-10, "incomplete-beta kappa absorptivity"
             );
