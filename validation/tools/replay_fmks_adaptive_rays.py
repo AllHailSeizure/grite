@@ -5,7 +5,10 @@ No native production transfer route is enabled. Linux fork workers share
 an immutable grid; workers=1 is portable.
 """
 import argparse
+from collections import deque
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import closing
+from itertools import islice
 import hashlib
 import json
 import multiprocessing
@@ -56,6 +59,27 @@ def run(task):
                  elapsed=time.monotonic()-t0)
         result["results"].append(q)
     return result
+
+
+def bounded_ordered_results(pool, tasks, workers):
+    """Keep at most one submitted ray per worker, in journal order.
+
+    Refill only after the caller accepts the yielded result and requests
+    another. On rejection, close the iterator to cancel pending futures;
+    already-running rays may finish, but no subsequent batch is queued.
+    """
+    tasks = iter(tasks)
+    pending = deque()
+    try:
+        for task in islice(tasks, workers):
+            pending.append(pool.submit(run, task))
+        while pending:
+            yield pending.popleft().result()
+            for task in islice(tasks, 1):
+                pending.append(pool.submit(run, task))
+    finally:
+        for future in pending:
+            future.cancel()
 
 
 def manifest(native, actual, n, tasks, controls, workers):
@@ -173,7 +197,8 @@ def main():
             collect(map(run,remaining),journal)
         else:
             with ProcessPoolExecutor(max_workers=args.workers,mp_context=multiprocessing.get_context("fork")) as pool:
-                collect(pool.map(run,remaining),journal)
+                with closing(bounded_ordered_results(pool,remaining,args.workers)) as results:
+                    collect(results,journal)
 
     if args.checkpoint_dir is None:
         execute(tasks)

@@ -229,3 +229,118 @@ def test_full128_manifest_and_bounded_resume(tmp_path,monkeypatch):
     with pytest.raises(ValueError,match="manifest mismatch"):
         replay.main()
     assert len(calls)==129
+
+
+def test_checkpoint_parallel_rejection_bounds_work_and_preserves_prefix(tmp_path,monkeypatch):
+    """Thread pool substitutes only execution transport, not CLI or journal."""
+    import json
+    import numpy as np
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    from types import SimpleNamespace
+    import replay_fmks_adaptive_rays as replay
+
+    snapshot=tmp_path/"synthetic.h5"
+    snapshot.write_bytes(b"test-only snapshot identity")
+    fake_native=tmp_path/"test-native.bin"
+    fake_native.write_bytes(b"test-only native identity")
+    dump=SimpleNamespace(coords=SimpleNamespace(a=.9375),primitives=np.ones(1))
+    monkeypatch.setattr(replay,"SHA256",file_sha(snapshot))
+    monkeypatch.setattr(replay,"native_module",lambda:SimpleNamespace(
+        __file__=str(fake_native),_diagnostic_adaptive_ray=None))
+    monkeypatch.setattr(replay,"read_dump",lambda path:dump)
+    monkeypatch.setattr(replay,"GrmhdPlasma",lambda *a,**kw:None)
+    monkeypatch.setattr(replay,"GrmhdMedium",lambda *a,**kw:None)
+    monkeypatch.setattr(replay,"native_medium",lambda medium:None)
+    monkeypatch.setattr(replay,"version",lambda name:"test-only-"+name)
+    monkeypatch.setattr(replay.multiprocessing,"get_context",lambda name:None)
+    monkeypatch.setattr(replay,"ProcessPoolExecutor",
+                        lambda max_workers,mp_context:ThreadPoolExecutor(max_workers=max_workers))
+    calls=[]
+    lock=threading.Lock()
+    reject=True
+
+    def fake_run(task):
+        with lock:
+            calls.append(task)
+        if reject and task==(0,1):
+            return dict(row=0,col=1,results=[{"error":"manufactured rejection"}]*2)
+        value=ray(0)
+        value.update(row=task[0],col=task[1])
+        return value
+
+    monkeypatch.setattr(replay,"run",fake_run)
+    report=tmp_path/"report.json"
+    root=tmp_path/"journal"
+    args=["replay",str(snapshot),str(report),"--full128","--checkpoint-dir",
+          str(root),"--limit-rays","32","--workers","2"]
+    monkeypatch.setattr(sys,"argv",args)
+    with pytest.raises(RuntimeError,match="checkpoint prefix retained"):
+        replay.main()
+    # Two in-flight submissions plus one replacement after the first commit.
+    # An eager pool.map drained all 32 before returning the rejection.
+    assert set(calls)<={(0,0),(0,1),(0,2)}
+    assert {(0,0),(0,1)}<=set(calls)
+    assert len(calls)<=3
+    failed=json.loads(report.read_text())
+    assert failed["complete"] is False and failed["failed_count"]==1
+    assert failed["rejected_ray"]["col"]==1
+    assert [(r["row"],r["col"]) for r in failed["rays"]]==[(0,0)]
+    before=file_sha(root/"ray-000000.json")
+    assert len(list(root.glob("ray-*.json")))==1
+
+    reject=False
+    calls.clear()
+    monkeypatch.setattr(sys,"argv",[*args[:-4],"--limit-rays","3","--workers","2","--resume"])
+    with pytest.raises(SystemExit) as exc:
+        replay.main()
+    assert exc.value.code==4
+    resumed=json.loads(report.read_text())
+    assert resumed["committed_count"]==4
+    assert [(r["row"],r["col"]) for r in resumed["rays"]]==[(0,i) for i in range(4)]
+    assert sorted(calls)==[(0,1),(0,2),(0,3)]
+    assert before==file_sha(root/"ray-000000.json")
+
+
+def test_ordered_worker_window_cancels_unconsumed_futures():
+    from contextlib import closing
+    import replay_fmks_adaptive_rays as replay
+
+    class Future:
+        def __init__(self, task):
+            self.task=task
+            self.cancelled=False
+
+        def result(self):
+            if self.task==1:
+                raise RuntimeError("worker failed")
+            return self.task
+
+        def cancel(self):
+            self.cancelled=True
+            return True
+
+    class Pool:
+        def __init__(self):
+            self.submitted=[]
+
+        def submit(self, fn, task):
+            result=Future(task)
+            self.submitted.append(result)
+            return result
+
+    pool=Pool()
+    with pytest.raises(ValueError,match="consumer rejected"):
+        with closing(replay.bounded_ordered_results(pool,range(20),3)) as results:
+            assert next(results)==0
+            raise ValueError("consumer rejected")
+    assert [f.task for f in pool.submitted]==[0,1,2]
+    assert [f.cancelled for f in pool.submitted]==[False,True,True]
+
+    pool=Pool()
+    with pytest.raises(RuntimeError,match="worker failed"):
+        with closing(replay.bounded_ordered_results(pool,range(20),3)) as results:
+            assert next(results)==0
+            next(results)
+    assert [f.task for f in pool.submitted]==[0,1,2,3]
+    assert [f.cancelled for f in pool.submitted]==[False,False,True,True]
