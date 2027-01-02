@@ -299,3 +299,5 @@ string(JSON cols GET "${polar_disc}" shape 1)
 if(NOT rows EQUAL 2 OR NOT cols EQUAL 2)
     message(FATAL_ERROR "explicit thin-disc resolution was not honored: ${polar_disc}")
 endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/cli_checkpoint.cmake")

@@ -59,6 +59,39 @@ check_run(riaf "{}" "${root}/outside" riaf --a 0 --r-g-cm 1e14 --size 2 --worker
 check_run(batch "{\"directions\":{\"path\":\"assets/rays.txt\",\"sha256\":\"${ray_hash}\"}}" "${relocated}" trace-batch --mass 1 --a 0 --charge 0 --r 10 --theta-deg 90 --phi-deg 0 --observer static --workers 1 --rtol 1e-13 --atol 1e-14 --lam-max 1000000 --nfev-max 250000 --directions assets/rays.txt)
 check_run(grmhd "{\"snapshot\":{\"path\":\"assets/sample grid.txt\",\"sha256\":\"${grid_hash}\"}}" "${relocated}" grmhd --size 2 --workers 1 --camera-radius-m 100 --fov-m 20 --theta-deg 90 --phi-deg 0 --nu-hz 2.3e11 --lam-max 20000 --rtol 1e-8 --atol 1e-10 --tau-cut 25 --n-sub 1 --r-high 10 --r-low 1 --sigma-cut 1 --gamma-electron 1.3333333333333333 --gamma-proton 1.6666666666666667 --horizon-gap 0.0001 --snapshot "assets/sample grid.txt")
 
+
+# Checkpoint a portable GRMHD experiment, copy the checkpoint and exact bundle
+# to a clean directory, and restore from there. Full source/outputs must match.
+execute_process(COMMAND "${GRITE_EXE}" run "${relocated}/grmhd.json"
+    WORKING_DIRECTORY "${root}/outside" RESULT_VARIABLE status
+    OUTPUT_VARIABLE expected ERROR_VARIABLE err)
+if(NOT status EQUAL 0)
+    message(FATAL_ERROR "portable GRMHD failed: ${err}")
+endif()
+execute_process(COMMAND "${GRITE_EXE}" run "${relocated}/grmhd.json"
+    --checkpoint-dir "${root}/grmhd checkpoint" --checkpoint-batch-rays 1 --checkpoint-limit-batches 2
+    WORKING_DIRECTORY "${root}/outside" RESULT_VARIABLE status OUTPUT_VARIABLE partial ERROR_VARIABLE err)
+if(NOT status EQUAL 4 OR NOT partial STREQUAL "")
+    message(FATAL_ERROR "portable GRMHD checkpoint failed: ${status} ${err}")
+endif()
+file(MAKE_DIRECTORY "${root}/restored")
+file(COPY "${relocated}" "${root}/grmhd checkpoint" DESTINATION "${root}/restored")
+execute_process(COMMAND "${GRITE_EXE}" run "${root}/restored/relocated bundle/grmhd.json"
+    --checkpoint-dir "${root}/restored/grmhd checkpoint" --checkpoint-batch-rays 1 --checkpoint-mode resume
+    WORKING_DIRECTORY "${root}/restored" RESULT_VARIABLE status OUTPUT_VARIABLE actual ERROR_VARIABLE err)
+if(NOT status EQUAL 0 OR NOT actual STREQUAL expected)
+    message(FATAL_ERROR "portable GRMHD checkpoint resume mismatch: ${status} ${err}")
+endif()
+# Alter only the actual data bytes. The existing portable run-file digest
+# validator must reject this before any completed checkpoint can be consumed.
+file(APPEND "${root}/restored/relocated bundle/assets/sample grid.txt" " ")
+execute_process(COMMAND "${GRITE_EXE}" run "${root}/restored/relocated bundle/grmhd.json"
+    --checkpoint-dir "${root}/restored/grmhd checkpoint" --checkpoint-batch-rays 1 --checkpoint-mode resume
+    RESULT_VARIABLE status OUTPUT_VARIABLE actual ERROR_VARIABLE err)
+if(NOT status EQUAL 2 OR NOT actual STREQUAL "" OR NOT err MATCHES "SHA-256 mismatch")
+    message(FATAL_ERROR "portable checkpoint accepted mutated asset")
+endif()
+
 function(reject path regex)
     execute_process(COMMAND "${GRITE_EXE}" run "${path}"
         WORKING_DIRECTORY "${root}/outside" RESULT_VARIABLE code

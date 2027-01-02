@@ -228,6 +228,25 @@ Asset asset(const Value& value,const std::filesystem::path& base) {
 }
 } // namespace
 
+std::string sha256(std::string_view bytes) {
+    Sha256 hash;
+    hash.add(bytes.data(),bytes.size());
+    return hash.finish();
+}
+
+std::string sha256_file(const std::filesystem::path& path) {
+    std::ifstream file(path,std::ios::binary);
+    if(!file)bad("cannot open file for hashing");
+    Sha256 hash;
+    std::array<char,65536> buffer{};
+    while(file) {
+        file.read(buffer.data(),static_cast<std::streamsize>(buffer.size()));
+        hash.add(buffer.data(),static_cast<std::size_t>(file.gcount()));
+    }
+    if(file.bad()||!file.eof())bad("file hash read failed");
+    return hash.finish();
+}
+
 RunFile load(const std::filesystem::path& path) {
     std::error_code ec;
     if(!std::filesystem::is_regular_file(path,ec))bad("expected regular run file");
@@ -306,7 +325,7 @@ struct VerifiedAsset::Impl : std::streambuf {
         return traits_type::to_int_type(*gptr());
     }
     std::ifstream file;
-    std::string expected;
+    std::string expected,actual;
     std::istream input;
     Sha256 hash;
     std::array<char,65536> buffer{};
@@ -316,10 +335,13 @@ struct VerifiedAsset::Impl : std::streambuf {
 VerifiedAsset::VerifiedAsset(const Asset& a):impl_(std::make_unique<Impl>(a)){}
 VerifiedAsset::~VerifiedAsset()=default;
 std::istream& VerifiedAsset::stream(){return impl_->input;}
-void VerifiedAsset::verify() {
-    if(impl_->verified)return;
-    if(!impl_->ended||impl_->input.bad()||impl_->hash.finish()!=impl_->expected)bad("asset SHA-256 mismatch or incomplete read");
+std::string VerifiedAsset::verify() {
+    if(impl_->verified)return impl_->actual;
+    if(!impl_->ended||impl_->input.bad())bad("asset SHA-256 incomplete read");
+    impl_->actual=impl_->hash.finish();
+    if(!impl_->expected.empty()&&impl_->actual!=impl_->expected)bad("asset SHA-256 mismatch");
     impl_->verified=true;
+    return impl_->actual;
 }
 } // namespace grite_run
 

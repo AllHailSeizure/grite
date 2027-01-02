@@ -46,7 +46,15 @@ Each numerical invocation prints one JSON object, schema version 1, with engine 
 
 Gold runs use the existing analytic benchmark medium, camera and scale constants; the requested grid size is mandatory and never silently reduced. Incident `I_nu` in cgs per Hz per sr, dimensionless optical depth, and the native termination status per pixel are returned as flattened row-major arrays with shape [height,width], alpha increasing and beta decreasing. Camera radius and field span are in M units (geometric mass 1). The raw data are not integrated fluxes, simulated detector outputs, or evidence of astrophysical accretion evolution. The example is a small engine-level verification run, not the published production-resolution benchmark. File decoding, WCS/instrument calibration and comparisons remain the consumer's responsibility.
 
-Exit 0 means the requested operation completed, exit 2 means invalid input/unsupported CLI option, exit 3 means numerical failure. An error is reported to stderr; no partial Gold image is emitted if a ray failed. The CLI test exercises the analytic Schwarzschild and slab cases, strict cutoff, a small Gold grid, thread consistency and malformed arguments. The release pipeline also exercises the installed executable after relocating its prefix.
+Exit 0 means the requested operation completed, exit 2 means invalid input/unsupported CLI option, exit 4 means deliberately incomplete checkpoint, and exit 3 means numerical failure. An error is reported to stderr; no partial Gold image is emitted if a ray failed. The CLI test exercises the analytic Schwarzschild and slab cases, strict cutoff, a small Gold grid, thread consistency and malformed arguments. The release pipeline also exercises the installed executable after relocating its prefix.
+
+### Durable long-running batches
+
+Image commands and trace-batch support native resumable checkpoints
+(--checkpoint-dir, --checkpoint-batch-rays, --checkpoint-mode resume).
+Use persistent storage outside the working directory, and verify an
+independent backup before relying on a long run. See [the checkpoint
+and clean-environment recovery guide](docs/checkpoints.md).
 
 ### Portable experiment files
 
