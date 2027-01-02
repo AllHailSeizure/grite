@@ -58,7 +58,7 @@ Usage:
   RIAF options: --r-max --r-ref --n-e0 --n-index --theta-e0 --theta-index
                 --scale-height --kappa-k --kappa-ff --b-geometry --b-norm --b0
                 --b-index --plasma-beta --ion-temperature-ratio --helical-pitch
-  Jet options: --kappa (required) --r-max --z-min --r-ref --n-e0 --n-index
+  Jet options: --kappa (required, finite 3 < kappa <= 7) --r-max --z-min --r-ref --n-e0 --n-index
                --theta-e0 --theta-index --b0 --field-rotation-fraction
                --parallel-beta --sheath-inner-flux
   GRMHD options: --r-high --r-low --sigma-cut --gamma-electron --gamma-proton

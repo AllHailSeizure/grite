@@ -1,6 +1,6 @@
 """Pandya/symphony kappa synchrotron coefficients and thermal limit."""
 
-from math import inf, isfinite
+from math import inf, isfinite, nextafter
 
 import mpmath as mp
 import numpy as np
@@ -12,6 +12,8 @@ from grite_reference.transfer.integrator import integrate_constant_slab
 from grite_reference.transfer.riaf import RiafMedium, RiafPlasma
 from grite_reference.transfer.synchrotron import (
     KappaSynchrotronEmission,
+    _finite_kappa_fit_emissivity,
+    _finite_kappa_fit_absorptivity,
     ThermalSynchrotronEmission,
     kappa_synchrotron_absorptivity,
     kappa_synchrotron_emissivity,
@@ -41,6 +43,7 @@ def test_infinite_kappa_matches_thermal_maxwell_juettner(nu_hz, sine):
     assert kappa_synchrotron_absorptivity(nu_hz, N_E, THETA_E, B_GAUSS, sine, inf) == a_thermal
 
 
+# These are private arithmetic stress tests, NOT physical extrapolation claims.
 def test_kappa_hypergeometric_matches_high_precision_reference():
     mp.mp.dps = 40
     kappa = 20.0
@@ -52,7 +55,7 @@ def test_kappa_hypergeometric_matches_high_precision_reference():
 
     assert reference == pytest.approx(2.9977507672251627e-6, rel=1.0e-12)
     assert _kappa_hypergeometric(kappa, width) == pytest.approx(reference, rel=1.0e-12)
-    alpha = kappa_synchrotron_absorptivity(
+    alpha = _finite_kappa_fit_absorptivity(
         NU_230GHZ_HZ, N_E, THETA_E, B_GAUSS, 0.7, kappa, width
     )
     assert isfinite(alpha) and alpha > 0.0
@@ -62,7 +65,7 @@ def test_kappa_hundred_wide_width_keeps_finite_absorption():
     """log ₂F₁ ≈ −759 underflows if exponentiated before the compensating power."""
     kappa = 100.0
     kappa_width = 20.0
-    alpha = kappa_synchrotron_absorptivity(
+    alpha = _finite_kappa_fit_absorptivity(
         NU_230GHZ_HZ, N_E, THETA_E, B_GAUSS, 0.7, kappa, kappa_width
     )
     assert isfinite(alpha) and alpha > 0.0
@@ -86,8 +89,8 @@ def test_kappa_overflowing_asymptotes_preserve_finite_bridge(
     # formulae (including Gamma and 2F1). Their high-frequency terms exceed
     # float64 at these inputs, although both final coefficients are finite.
     args = (nu_hz, N_E, THETA_E, B_GAUSS, 0.7, kappa, 20.0)
-    j = kappa_synchrotron_emissivity(*args)
-    alpha = kappa_synchrotron_absorptivity(*args)
+    j = _finite_kappa_fit_emissivity(*args)
+    alpha = _finite_kappa_fit_absorptivity(*args)
     assert j == pytest.approx(expected_j, rel=1.0e-10, abs=0.0)
     assert alpha == pytest.approx(expected_alpha, rel=1.0e-10, abs=0.0)
 
@@ -112,7 +115,7 @@ def test_kappa_incomplete_beta_is_stable_near_one(
     from grite_reference.transfer.synchrotron import _kappa_log_hypergeometric
 
     log_hyp = _kappa_log_hypergeometric(kappa, width)
-    alpha = kappa_synchrotron_absorptivity(
+    alpha = _finite_kappa_fit_absorptivity(
         NU_230GHZ_HZ, N_E, THETA_E, B_GAUSS, 0.7, kappa, width
     )
     assert log_hyp == pytest.approx(expected_log_hyp, rel=0.0, abs=1.0e-9)
@@ -140,6 +143,32 @@ def test_invalid_kappa_is_rejected(kappa):
         kappa_synchrotron_absorptivity(NU_230GHZ_HZ, N_E, THETA_E, B_GAUSS, 0.7, kappa)
     with pytest.raises(ValueError, match="kappa must be greater than 3"):
         KappaSynchrotronEmission(Geometry(1.0, 0.0, 0.0), kappa)
+
+
+
+@pytest.mark.parametrize("kappa", [nextafter(7., inf), 7.5, 20., 100., 500., 10000.])
+@pytest.mark.parametrize("density", [N_E, 0.])
+def test_public_kappa_rejects_unsupported_finite_extrapolation(kappa, density):
+    args = (NU_230GHZ_HZ, density, THETA_E, B_GAUSS, .7, kappa)
+    for evaluate in (kappa_synchrotron_emissivity, kappa_synchrotron_absorptivity):
+        with pytest.raises(ValueError, match="unsupported finite kappa fit domain"):
+            evaluate(*args)
+    with pytest.raises(ValueError, match="unsupported finite kappa fit domain"):
+        KappaSynchrotronEmission(Geometry(1., 0., 0.), kappa)
+
+
+@pytest.mark.parametrize("kappa", [nextafter(3., 4.), 3.5, 7.])
+def test_public_admitted_range_preserves_exact_fit_arithmetic(kappa):
+    args = (NU_230GHZ_HZ, N_E, THETA_E, B_GAUSS, .7, kappa)
+    assert kappa_synchrotron_emissivity(*args) == _finite_kappa_fit_emissivity(*args)
+    assert kappa_synchrotron_absorptivity(*args) == _finite_kappa_fit_absorptivity(*args)
+
+
+def test_mutated_invalid_kappa_rejected_even_in_vacuum():
+    e = KappaSynchrotronEmission(Geometry(1., 0., 0.), 3.5)
+    e.kappa = 100.
+    with pytest.raises(ValueError, match="unsupported finite kappa fit domain"):
+        e.coefficients(FluidState(6., 0., 0., np.array([1., 0., 0., 0.])), np.zeros(4), NU_230GHZ_HZ)
 
 
 def test_kappa_emission_uses_independent_absorptivity():

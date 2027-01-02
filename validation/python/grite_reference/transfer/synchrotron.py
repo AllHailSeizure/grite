@@ -340,7 +340,9 @@ def _require_kappa(kappa: float) -> None:
     if math.isinf(kappa) and kappa > 0.0:
         return
     if not math.isfinite(kappa) or kappa <= 3.0:
-        raise ValueError("kappa must be greater than 3")
+        raise ValueError("kappa must be greater than 3 (or explicit positive infinity)")
+    if kappa > 7.0:
+        raise ValueError("unsupported finite kappa fit domain: require 3 < kappa <= 7")
 
 
 def _kappa_width(theta_e: float, kappa_width: float | None) -> float:
@@ -568,13 +570,30 @@ def kappa_synchrotron_emissivity(
     """Pandya / symphony kappa Stokes-I emissivity ``j_ν`` in cgs.
 
     ``κ = +∞`` returns the thermal Maxwell–Jüttner emissivity. Finite
-    ``κ`` must be greater than 3. ``kappa_width`` defaults to ``Θ_e``.
+    ``κ`` must satisfy ``3 < κ <= 7``. ``kappa_width`` defaults to ``Θ_e``.
     """
     _require_kappa(kappa)
     if math.isinf(kappa):
         return thermal_synchrotron_emissivity(
             nu_hz, n_e, theta_e, b_gauss, sin_theta_b
         )
+    return _finite_kappa_fit_emissivity(
+        nu_hz, n_e, theta_e, b_gauss, sin_theta_b, kappa, kappa_width
+    )
+
+
+def _finite_kappa_fit_emissivity(
+    nu_hz: float,
+    n_e: float,
+    theta_e: float,
+    b_gauss: float,
+    sin_theta_b: float,
+    kappa: float,
+    kappa_width: float | None = None,
+) -> float:
+    """Private fit arithmetic, including nonphysical numerical stress controls."""
+    if not math.isfinite(kappa) or kappa <= 3.0:
+        raise ValueError("finite kappa fit arithmetic requires kappa > 3")
     if not all(math.isfinite(v) for v in (nu_hz, n_e, theta_e, b_gauss, sin_theta_b)):
         raise ValueError("synchrotron parameters must be finite")
     width = _kappa_width(theta_e, kappa_width)
@@ -604,6 +623,7 @@ def kappa_synchrotron_absorptivity(
     """Pandya / symphony kappa Stokes-I self-absorption ``α_ν`` in cgs.
 
     The absorptivity is the independent symphony fit, never ``j_ν / B_ν``.
+    Finite ``κ`` must satisfy ``3 < κ <= 7``.
     ``κ = +∞`` returns the thermal Kirchhoff absorptivity.
     """
     _require_kappa(kappa)
@@ -611,6 +631,23 @@ def kappa_synchrotron_absorptivity(
         return thermal_synchrotron_absorptivity(
             nu_hz, n_e, theta_e, b_gauss, sin_theta_b
         )
+    return _finite_kappa_fit_absorptivity(
+        nu_hz, n_e, theta_e, b_gauss, sin_theta_b, kappa, kappa_width
+    )
+
+
+def _finite_kappa_fit_absorptivity(
+    nu_hz: float,
+    n_e: float,
+    theta_e: float,
+    b_gauss: float,
+    sin_theta_b: float,
+    kappa: float,
+    kappa_width: float | None = None,
+) -> float:
+    """Private fit arithmetic, including nonphysical numerical stress controls."""
+    if not math.isfinite(kappa) or kappa <= 3.0:
+        raise ValueError("finite kappa fit arithmetic requires kappa > 3")
     if not all(math.isfinite(v) for v in (nu_hz, n_e, theta_e, b_gauss, sin_theta_b)):
         raise ValueError("synchrotron parameters must be finite")
     width = _kappa_width(theta_e, kappa_width)
@@ -654,6 +691,7 @@ class KappaSynchrotronEmission:
     def coefficients(
         self, fluid: FluidState, k_cov: np.ndarray, nu_hz: float
     ) -> TransferCoefficients:
+        _require_kappa(self.kappa)
         if fluid.n_e <= 0.0 or nu_hz <= 0.0:
             return TransferCoefficients(0.0, 0.0)
         width = fluid.theta_e if self.kappa_width is None else self.kappa_width

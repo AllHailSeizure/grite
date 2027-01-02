@@ -194,10 +194,14 @@ def test_three_frequency_actual_intensity_and_approaching_jet():
 
 def test_validation_rejects_incomplete_or_nonphysical_setup():
     plasma = ParabolicJetPlasma(Geometry(1.0, 0.94), r_max=1000.0)
-    for kwargs in ({"freq_hz": 0.0}, {"size": 0}, {"camera_radius": 1000.0}, {"kappa": 3.0}, {"n_sub": 0}):
+    for kwargs in ({"freq_hz": 0.0}, {"size": 0}, {"camera_radius": 1000.0}, {"kappa": 3.0}, {"kappa": 7.000000000000001}, {"kappa": 100.0}, {"n_sub": 0}):
         options = {"size": 3, "freq_hz": 43e9, "plasma": plasma, "backend": "python", **kwargs}
         with pytest.raises(ValueError):
             JetRenderConfig(**options)
+    for kappa in (7.000000000000001, 100.0, float("inf")):
+        with pytest.raises(ValueError, match="non-thermal jet kappa"):
+            ParabolicJetMedium(plasma, kappa=kappa)
+    assert ParabolicJetMedium(plasma, kappa=7.).kappa == 7.
     for kwargs in ({"z_min": 1.8}, {"parallel_beta": 1.0}, {"sheath_inner_flux": 0.0}):
         with pytest.raises(ValueError):
             replace(plasma, **kwargs)

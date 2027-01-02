@@ -149,8 +149,8 @@ FluidState ParabolicJetPlasma::fluid_state(double x, double y, double z) const {
 ParabolicJetMedium::ParabolicJetMedium(ParabolicJetPlasma plasma, double kappa)
     : plasma_(std::move(plasma)), emission_(plasma_.geometry, kappa) {
     plasma_.validate();
-    if (!std::isfinite(kappa) || kappa <= 3.0) {
-        throw std::invalid_argument("non-thermal jet kappa must be finite and greater than 3");
+    if (!std::isfinite(kappa) || kappa <= 3.0 || kappa > 7.0) {
+        throw std::invalid_argument("non-thermal jet kappa must be finite with 3 < kappa <= 7");
     }
 }
 
